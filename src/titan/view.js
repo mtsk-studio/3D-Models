@@ -529,7 +529,10 @@ export async function start(window, base, signal, exit) {
       if ($('files').open || $('manual').open) return
       if (e.code === 'Escape') {
         e.preventDefault()
-        if (!simulation) exit()
+        if (!e.repeat) {
+          if (simulation) exitRun()
+          else exit()
+        }
         return
       }
       if (!$('busy').hidden) return
@@ -793,7 +796,6 @@ export async function start(window, base, signal, exit) {
     window.addEventListener('keydown', (e) => {
       if (!simulation || e.repeat || $('manual').open) return
       if (e.code === 'KeyH') openGuide()
-      if (e.code === 'Escape') exitRun()
       if (e.code === 'KeyR') beginRun()
       if (e.code === 'KeyC') changeCamera()
       if (e.code === 'KeyI') minimal = !minimal
