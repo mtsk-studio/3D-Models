@@ -17,14 +17,23 @@
       property="og:image"
       content="https://mtsk-studio.github.io/3D-Models/previews/ramen-shop.webp"
     />
-    <link rel="icon" href="./mark.svg" />
+    <link rel="icon" href="./mark.svg?silver" />
     <link rel="stylesheet" href="./src/style.css" />
     <script type="module" src="./src/app.js"></script>
   </head>
   <body>
     <header>
       <div class="shell nav">
-        <a class="brand" href="./"><img width="36" height="38" src="./mark.svg" alt="" />3D Models</a>
+        <div class="brand">
+          <button
+            id="logo"
+            aria-label="Rotate silver cube"
+            title="Drag to rotate · Arrow keys to turn · Home to reset"
+          >
+            <canvas width="144" height="144" aria-hidden="true"></canvas>
+          </button>
+          <a href="./">3D Models</a>
+        </div>
         <nav>
           <button type="button" id="about-open">About</button>
           <a class="git" href="https://github.com/mtsk-studio/3D-Models" target="_blank" rel="noopener">
@@ -111,7 +120,7 @@
     <footer class="shell"><span>MTSK Studio</span><button id="usage">Usage</button></footer>
     <dialog id="about" aria-labelledby="about-heading">
       <button class="icon close" aria-label="Close about"><i data-icon="X"></i></button>
-      <img width="44" height="46" src="./mark.svg" alt="" />
+      <img width="44" height="46" src="./mark.svg?silver" alt="" />
       <h2 id="about-heading">About 3D Models</h2>
       <p>
         MTSK Studio created these 3D models with AI. Open a preview to explore the model from any angle,
@@ -148,7 +157,7 @@
           <button class="icon" id="expand" title="Expand viewer" aria-label="Expand viewer">
             <i data-icon="Maximize"></i>
           </button>
-            <div id="rig-views" role="group" aria-label="Camera views"></div>
+          <div id="rig-views" role="group" aria-label="Camera views"></div>
           <div id="controls" role="group" aria-label="3D viewer controls">
             <button id="rotate" aria-label="Auto rotate" title="Auto rotate" aria-pressed="false">
               <i data-icon="Play"></i>
@@ -161,6 +170,15 @@
             <button id="in" aria-label="Zoom in" title="Zoom in"><i data-icon="Plus"></i></button>
             <button id="reset" aria-label="Reset view" title="Reset view">
               <i data-icon="RotateCcw"></i>
+            </button>
+            <button
+              id="show-rig"
+              hidden
+              aria-label="Rig controls"
+              title="Rig controls"
+              aria-controls="rig-panel"
+            >
+              <i data-icon="SlidersHorizontal"></i><b>Rig controls</b>
             </button>
           </div>
           <p id="tip">
@@ -180,7 +198,7 @@
           <div class="info">
             <div id="category"></div>
             <h2 id="model-title" aria-live="polite"></h2>
-            <div id="rig-panel"></div>
+            <div id="rig-panel" role="region" aria-label="Rig controls" tabindex="-1"></div>
             <p id="desc"></p>
             <dl id="stats"></dl>
             <div class="actions">

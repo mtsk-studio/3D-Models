@@ -1,4 +1,5 @@
 import { readGlb, transferLabel } from './download.js'
+import './logo.js'
 import {
   createElement,
   ArrowUpRight,
@@ -186,6 +187,7 @@ function render() {
           ' GLB' +
           (m.rig ? ' rigged rig controls interactive special' : '') +
           (m.rig === 'aegis' ? ' pilot hatch cockpit' : '') +
+          (m.rig === 'koyo' ? ' koyo temple japan autumn petals shoji bell' : '') +
           (m.rig === 'pip' ? ' pip01 robot character wave walk blink wink scan' : '')
         )
           .toLowerCase()
@@ -229,6 +231,17 @@ function expand(active) {
   btn.replaceChildren(icon(active ? 'Minimize' : 'Maximize'))
 }
 $('#expand').onclick = () => expand(!model.classList.contains('expanded'))
+function showRig() {
+  expand(false)
+  const panel = $('#rig-panel')
+  const tabs = panel.querySelectorAll('#rig-tabs button')
+  if (tabs.length && tabs[tabs.length - 1].getAttribute('aria-pressed') === 'true') tabs[0].click()
+  panel.focus({ preventScroll: true })
+  const details = $('.details')
+  if (panel.getBoundingClientRect().bottom > details.getBoundingClientRect().bottom || details.scrollTop)
+    details.scrollTop += panel.getBoundingClientRect().top - details.getBoundingClientRect().top - 12
+}
+$('#show-rig').onclick = showRig
 function closeModel() {
   if (model.classList.contains('expanded')) {
     expand(false)
@@ -291,10 +304,13 @@ $('#reset').onclick = () => {
   session?.reset()
 }
 $('#copy').onclick = async () => {
-  const url = location.href
+  const original = location.href
+  const clean = new URL(original)
+  clean.searchParams.delete('viewer')
+  const url = clean.href
   try {
     await navigator.clipboard.writeText(url)
-    if (url !== location.href) return
+    if (original !== location.href) return
     $('#copy').replaceChildren(icon('Check'))
     $('#copy-state').textContent = 'Link copied'
   } catch {
@@ -319,6 +335,7 @@ function progress(loaded, total) {
 function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
+  $('#show-rig').hidden = !m.rig
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -329,9 +346,12 @@ function details(m) {
   )
   $('#model-title').textContent = m.name
   if (m.rig) {
-    const label = document.createElement('span')
+    const label = document.createElement('button')
     label.className = 'rig-tag'
-    label.append(icon('SlidersHorizontal', 14), 'Rigged · ' + m.animations + ' clips')
+    label.append(icon('SlidersHorizontal', 14), 'Rig controls · ' + m.animations + ' clips')
+    label.setAttribute('aria-controls', 'rig-panel')
+    label.onclick = showRig
+    $('#rig-panel').textContent = 'Preparing rig controls…'
     $('#category').append(label)
   }
   $('#desc').textContent = m.description
@@ -408,6 +428,13 @@ async function route() {
   model.scrollTop = $('.details').scrollTop = 0
   function fallback() {
     if (revision !== token) return
+    if (m.rig) {
+      const retry = document.createElement('button')
+      retry.className = 'rig-retry'
+      retry.textContent = 'Reload viewer and controls'
+      retry.onclick = () => reloadViewer(Date.now())
+      $('#rig-panel').replaceChildren('Couldn’t start the interactive viewer. ', retry)
+    }
     $('#transfer').hidden = true
     $('#load-error').hidden = false
     $('#placeholder').hidden = false
@@ -423,10 +450,17 @@ async function route() {
           if (revision === token) progress(loaded, m.bytes)
         }),
       ),
-      m.rig === 'aegis' ? import('./aegis.js') : m.rig === 'pip' ? import('./pip.js') : null,
+      m.rig === 'aegis'
+        ? import('./aegis.js')
+        : m.rig === 'pip'
+          ? import('./pip.js')
+          : m.rig === 'koyo'
+            ? import('./koyo.js')
+            : null,
     ])
     if (token !== revision) return
     pending = null
+    if (m.rig && !rig?.attachRig) throw Error('A newer viewer is required for these controls.')
     session = mount($('#viewport'), data, m.view, () => setRotation(false), fallback, {
       compression: m.compression,
       attachRig: rig?.attachRig,
@@ -451,7 +485,32 @@ renderCategories()
 render()
 route()
 
-// A Pages tab may outlive a deployment. Refresh the listing without interrupting a 3D view.
+function reloadViewer(version) {
+  const url = new URL(location.href)
+  url.searchParams.set('viewer', version)
+  location.replace(url)
+}
+// With Pages, the catalog and the code that attaches a new rig can change together.
+// Keep open model sessions intact. Refresh the shell only once per new bundle.
+async function needsUpdate(minute) {
+  if (!import.meta.env.PROD) return false
+  try {
+    const response = await fetch('./viewer.json?minute=' + minute, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    })
+    if (!response.ok) return false
+    const { entry } = await response.json()
+    if (typeof entry !== 'string' || !entry.startsWith('assets/') || model.open || document.hidden)
+      return false
+    if (new URL(import.meta.url).pathname.endsWith('/' + entry)) return false
+    if (new URL(location.href).searchParams.get('viewer') === entry) return false
+    reloadViewer(entry)
+    return true
+  } catch {
+    return false
+  }
+}
 let checking = false,
   lastCheck = 0
 async function refreshCatalog() {
@@ -460,6 +519,7 @@ async function refreshCatalog() {
   lastCheck = Date.now()
   try {
     const minute = Math.floor(Date.now() / 60000)
+    if (await needsUpdate(minute)) return
     const response = await fetch('./catalog.json?minute=' + minute, {
       cache: 'no-cache',
       signal: AbortSignal.timeout(12000),

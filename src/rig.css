@@ -1,3 +1,31 @@
+#ring-bell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  width: 100%;
+  padding: 12px;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--soft);
+  margin-bottom: 12px;
+}
+#ring-bell:hover {
+  background: #e6e2ff;
+}
+#ring-bell:active {
+  background: var(--accent);
+  color: white;
+}
+#shrine .rig-toggle {
+  min-height: 46px;
+}
+#shrine-hint {
+  min-height: 38px;
+  font-size: 13px;
+}
 .has-rig #tip.over-model {
   background: #ffffffeb;
   width: max-content;

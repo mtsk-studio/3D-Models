@@ -1,6 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 38">
-<path fill="#7664fa" d="M17 1q1-.6 2 0l15 8.5L18 18 2 9.5Z"/>
-<path fill="#5142df" d="M1 11.6 16.8 20v17L2 28.6q-1-.6-1-1.8Z"/>
-<path fill="#302297" d="M35 11.6 19.2 20v17L34 28.6q1-.6 1-1.8Z"/>
-<path fill="#fff" d="m9.3 5.4 2.6-1.5 16.3 8.8v6.1l-2.7 1.5v-6.1Z"/>
+<defs>
+  <linearGradient id="top" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c4cad2"/></linearGradient>
+  <linearGradient id="left" x2=".8" y2="1"><stop stop-color="#bbc2ca"/><stop offset=".5" stop-color="#dce0e5"/><stop offset="1" stop-color="#939ca7"/></linearGradient>
+  <linearGradient id="right" x2=".4" y2="1"><stop stop-color="#808896"/><stop offset="1" stop-color="#424753"/></linearGradient>
+</defs>
+<g stroke="#a0a7b1" stroke-linejoin="round" stroke-width=".7">
+  <path fill="url(#top)" d="M18 1 35 10 18 19 1 10Z"/>
+  <path fill="url(#left)" d="M1 10 18 19V37L1 28Z"/>
+  <path fill="url(#right)" d="M35 10 18 19V37L35 28Z"/>
+</g>
+<path d="M1 10 18 19 35 10M18 19V37" fill="none" stroke="white"/>
 </svg>

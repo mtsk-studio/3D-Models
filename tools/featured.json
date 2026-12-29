@@ -1,5 +1,15 @@
 [
   {
+    "id": "koyo",
+    "name": "Kōyō Mountain Shrine",
+    "category": "Architecture",
+    "rig": "koyo",
+    "background": "#f2e2c7",
+    "view": [24, 24],
+    "description": "A stone stairway leads through two vermilion torii gates to a cedar shrine beneath Japanese maples. Slide the screens, light the lanterns, stir the canopy or pull the bell rope to hear the shrine bell.",
+    "hash": "d87b3d36a0ade38b89223e64b56fdca9b73cd096e3a07595c8fc165945cf4f0b"
+  },
+  {
     "id": "pip-01",
     "name": "PIP-01 Little Explorer",
     "category": "Characters",

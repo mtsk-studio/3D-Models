@@ -193,15 +193,17 @@ export function mount(
     if (!fit || !w || !h) return
     renderer.setSize(w, h)
     camera.aspect = w / h
+    camera.fov = view.lens || 29
     const margin = capture ? 0 : Math.min(h * 0.24, 94)
     camera.setViewOffset(w, h, 0, margin * 0.4, w, h)
     const tangent = Math.tan(T.MathUtils.degToRad(camera.fov / 2))
     const d =
+      view.distance ||
       (view.scale || 1) *
-      fit.distance(
-        tangent * camera.aspect * (capture ? 0.755 : 0.82),
-        tangent * (1 - margin / h) * (capture ? 0.755 : 0.81),
-      )
+        fit.distance(
+          tangent * camera.aspect * (capture ? 0.755 : 0.82),
+          tangent * (1 - margin / h) * (capture ? 0.755 : 0.81),
+        )
     controls.minDistance = d * (eye ? 30 / view.fov : 0.16)
     controls.maxDistance = d * (eye ? 115 / view.fov : 4)
     controls.target0.copy(view.center || fit.center)
@@ -279,11 +281,12 @@ export function mount(
     const release = compression.length
       ? (await import('./decoders.js')).configure(loader, renderer, compression)
       : null
-    let object, animations
+    let object, animations, assets
     try {
       const gltf = await loader.parseAsync(source, '')
       object = gltf.scene
       animations = gltf.animations
+      if (attachRig?.assets) assets = await attachRig.assets(gltf)
     } finally {
       source = null
       release?.()
@@ -352,7 +355,18 @@ export function mount(
     }
     renderer.shadowMap.needsUpdate = true
     if (attachRig) {
-      rig = attachRig({ object, animations, renderer, signal, setView, request, free, onInteract })
+      rig = attachRig({
+        object,
+        animations,
+        assets,
+        camera,
+        renderer,
+        signal,
+        setView,
+        request,
+        free,
+        onInteract,
+      })
     }
     resize()
     observer.observe(container)
