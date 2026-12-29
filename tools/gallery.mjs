@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile, copyFile, readdir, unlink, appendFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { discover, inspect, describe, metadata, digest, verifyGeometry } from './catalog.mjs'
+import { discover, inspect, metadata, digest, verifyGeometry } from './catalog.mjs'
+import { createCaptioner } from './captions.mjs'
 import { readModel } from './read-model.mjs'
 import { measure } from '../src/metrics.js'
 import { startRenderer } from './browser.mjs'
@@ -67,6 +68,7 @@ export async function generate({
   out = resolve('.gallery'),
   cache = resolve('.preview-cache'),
   editorial = catalog,
+  vision = false,
   summary = process.env.GITHUB_STEP_SUMMARY,
 } = {}) {
   const output = join(out, 'public')
@@ -77,6 +79,7 @@ export async function generate({
   await assets(output)
   await mkdir(cache, { recursive: true })
   let renderer
+  const captions = createCaptioner({ cache, enabled: vision })
   function reject(file, error) {
     const reason = safe(error.message)
     const path = safe(file.path)
@@ -99,13 +102,8 @@ export async function generate({
       const hash = digest(bytes)
       const artwork =
         file.curated?.hash === hash ? await optional(join('public/previews', file.id + '.webp')) : null
-      const row = metadata(file, json, hash)
-      // An upload to a hand-authored path can keep its identity but must not
-      // inherit obsolete technical data, an old preview, or a stale description.
-      if (file.curated && file.curated.hash !== hash) {
-        const auto = metadata({ ...file, curated: null }, json, hash)
-        row.description = auto.description
-      }
+      // A replacement keeps the URL, but never inherits the old subject's text.
+      const row = metadata(file.curated?.hash === hash ? file : { ...file, curated: null }, json, hash)
       const key = digest(JSON.stringify([fingerprint, hash, row.background, row.view]))
       const path = join(cache, key)
       let result, status
@@ -142,11 +140,22 @@ export async function generate({
         continue
       }
       Object.assign(row, result.stats, { bytes: bytes.length })
-      row.description ||= describe(row)
+      const caption = await captions.apply(row, json, hash, result.preview)
+      if (caption !== 'provided')
+        console.log(
+          'Catalog ' +
+            row.id +
+            ' (' +
+            caption +
+            ') ' +
+            safe(row.category) +
+            ' · ' +
+            safe(row.description),
+        )
       await writeFile(join(output, 'glb', file.id + '.glb'), bytes)
       await writeFile(join(output, 'previews', file.id + '.webp'), result.preview)
       rows.push(row)
-      report.push({ id: file.id, status, warnings })
+      report.push({ id: file.id, status, warnings, caption })
       console.log(
         'Model ' +
           safe(file.path) +
@@ -162,6 +171,7 @@ export async function generate({
       )
     }
   } finally {
+    await captions.close()
     await renderer?.close()
   }
   if (summary) {
@@ -171,8 +181,14 @@ export async function generate({
       rows.length + ' models ready · ' + rejected.length + ' skipped',
       '',
       ...report.map(
-        ({ id, status, warnings }) =>
-          '- ' + id + ' — ' + status + (warnings ? ' · ' + warnings + ' validation warnings' : ''),
+        ({ id, status, warnings, caption }) =>
+          '- ' +
+          id +
+          ' — ' +
+          status +
+          ' · text ' +
+          caption +
+          (warnings ? ' · ' + warnings + ' validation warnings' : ''),
       ),
       ...rejected.map(
         ({ path, reason }) =>
@@ -198,4 +214,5 @@ export async function generate({
   await copyFile(join(out, 'catalog.json'), join(output, 'catalog.json'))
   return { rows, rejected, report }
 }
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await generate()
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url)
+  await generate({ vision: process.env.GALLERY_VISION === 'true' })

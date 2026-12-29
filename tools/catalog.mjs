@@ -234,17 +234,3 @@ export function metadata(file, json, hash) {
     ),
   }
 }
-
-export function describe(row) {
-  const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : word === 'mesh' ? 'es' : 's')
-  const parts = [plural(row.meshes, 'mesh'), plural(row.materials, 'material')]
-  if (row.textures) parts.push(plural(row.textures, 'texture'))
-  if (row.animations) parts.push(plural(row.animations, 'animation'))
-  return (
-    'This ' +
-    (row.skins ? 'rigged ' : '') +
-    'GLB contains ' +
-    new Intl.ListFormat('en').format(parts) +
-    '.'
-  )
-}
