@@ -138,7 +138,7 @@ function card(m, i) {
   const title = document.createElement('h2')
   title.textContent = m.name
   const meta = document.createElement('p')
-  for (const label of [m.category, 'GLB', bytes(m)]) {
+  for (const label of [m.category, m.rig === 'haven' ? '4 versions' : 'GLB', bytes(m)]) {
     const part = document.createElement('span')
     part.textContent = label
     meta.append(part)
@@ -165,6 +165,7 @@ function card(m, i) {
   download.href = file(m)
   download.download = m.filename
   download.title = 'Download ' + m.name + ' (.glb)'
+  if (m.rig === 'haven') download.title = 'Download Haven · Occupied (.glb)'
   download.setAttribute('aria-label', download.title)
   download.append(icon('Download', 19))
   article.append(open, download)
@@ -187,6 +188,9 @@ function render() {
           ' GLB' +
           (m.rig ? ' rigged rig controls interactive special' : '') +
           (m.rig === 'aegis' ? ' pilot hatch cockpit' : '') +
+          (m.rig === 'haven'
+            ? ' apartment interior home bedroom walk clean occupied abandoned aftermath'
+            : '') +
           (m.rig === 'koyo' ? ' koyo temple japan autumn petals shoji bell' : '') +
           (m.rig === 'midnight' ? ' train engine railway railroad headlamp chimney track 407' : '') +
           (m.rig === 'resolute' ? ' battleship navy ship bb71 aircraft cockpit bridge interior' : '') +
@@ -338,6 +342,7 @@ function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
+  $('#expand').hidden = m.rig === 'haven'
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -445,6 +450,15 @@ async function route() {
   try {
     // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
     pending = new AbortController()
+    if (m.rig === 'haven') {
+      expand(false)
+      $('#rig-panel').textContent = 'Preparing the apartment, room views and asset library…'
+      const { mountHaven } = await import('./haven/index.js')
+      if (token !== revision) return
+      session = mountHaven(model, file(m), m, pending.signal, progress, closeModel)
+      await session.ready
+      return
+    }
     const [{ mount }, data, rig] = await Promise.all([
       import('./viewer.js'),
       fetch(file(m), { signal: pending.signal }).then((response) =>

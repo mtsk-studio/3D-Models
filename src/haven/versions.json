@@ -1,0 +1,41 @@
+{
+  "patchBytes": 7574953,
+  "versions": [
+    {
+      "name": "Clean",
+      "bytes": 25431340,
+      "assets": 163,
+      "triangles": 163030,
+      "vertices": 189171,
+      "clips": 58,
+      "hash": "c01c5037cb9af3c04f6ff4317c29cf446cbe213cf23b11179e8b3efaa24b88e0"
+    },
+    {
+      "name": "Occupied",
+      "bytes": 25816124,
+      "assets": 182,
+      "triangles": 171312,
+      "vertices": 196794,
+      "clips": 58,
+      "hash": "34576293023d554c140b689c23a7ae38a6d7cdd22f1504094090f9a0754a700e"
+    },
+    {
+      "name": "Abandoned",
+      "bytes": 26247132,
+      "assets": 199,
+      "triangles": 167998,
+      "vertices": 199107,
+      "clips": 58,
+      "hash": "1041f42b549297fbb1b926512d67064320f79f5ff6a61d8d00def0e8363db461"
+    },
+    {
+      "name": "Aftermath",
+      "bytes": 27733196,
+      "assets": 220,
+      "triangles": 192826,
+      "vertices": 240783,
+      "clips": 58,
+      "hash": "dba3a11ad1a6935ab6c3c1cf79f8880abb1ea6b37b97659f47ec5550f274b936"
+    }
+  ]
+}

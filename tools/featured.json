@@ -1,5 +1,15 @@
 [
   {
+    "id": "haven",
+    "name": "Haven Apartment",
+    "category": "Architecture",
+    "rig": "haven",
+    "background": "#eae7df",
+    "view": [24, 47],
+    "description": "Explore a one-bedroom apartment by day or night. Switch between Clean, Occupied, Abandoned and Aftermath, walk through the rooms and export the whole apartment or individual assets.",
+    "hash": "34576293023d554c140b689c23a7ae38a6d7cdd22f1504094090f9a0754a700e"
+  },
+  {
     "id": "resolute",
     "name": "Resolute BB-71",
     "category": "Vehicles",

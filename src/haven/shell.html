@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Haven — One bedroom apartment</title>
+    <style>
+      :root {
+        font:
+          14px/1.35 'Segoe UI',
+          Arial,
+          sans-serif;
+        color: #26352d;
+        --paper: #fffdf8f5;
+        --edge: #31443126;
+        --leaf: #264c3e;
+        --gap: clamp(16px, 2.5vw, 44px);
+        --sh: 0 6px 23px #32261f14, 0 1px 3px #49372312;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eeeae1;
+      }
+      #scene,
+      body,
+      #veil {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      #scene {
+        touch-action: none;
+        outline: none;
+        cursor: grab;
+      }
+      #scene:active {
+        cursor: grabbing;
+      }
+      #veil {
+        pointer-events: none;
+        transition: background 0.3s;
+      }
+      .dark #veil {
+        background: linear-gradient(180deg, #09181aca, transparent 19%, transparent 82%, #11181799);
+      }
+      .dark #brand,
+      .dark #hint {
+        color: white;
+        text-shadow: 0 1px 4px #231b18ab;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        outline-offset: 3px;
+      }
+      button {
+        background: transparent;
+        height: 40px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 550;
+        white-space: nowrap;
+        border-radius: 11px;
+      }
+      button:hover {
+        background: #dcded5;
+      }
+      button:active {
+        transform: scale(0.985);
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: wait;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #brand,
+      header,
+      footer,
+      .row,
+      .tray {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header,
+      footer {
+        position: fixed;
+        left: var(--gap);
+        right: var(--gap);
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      header {
+        top: var(--gap);
+      }
+      footer {
+        bottom: var(--gap);
+      }
+      header > *,
+      footer > * {
+        pointer-events: auto;
+      }
+      #brand {
+        gap: 14px;
+        pointer-events: none;
+      }
+      #brand svg {
+        width: 44px;
+        height: 48px;
+        stroke-width: 1.3;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          35px/1 Georgia,
+          serif;
+        letter-spacing: 0.153em;
+      }
+      small,
+      .cap {
+        font-size: 10px;
+        letter-spacing: 0.19em;
+        font-weight: 650;
+        text-transform: uppercase;
+      }
+      #brand small {
+        display: block;
+        font-size: 9px;
+        margin-top: 6px;
+        letter-spacing: 0.252em;
+      }
+      .tray,
+      .surface,
+      #pop,
+      #panel,
+      #walk,
+      #back,
+      #notice {
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        box-shadow: var(--sh);
+        backdrop-filter: blur(12px);
+        border-radius: 16px;
+      }
+      .tray {
+        padding: 4px;
+        gap: 2px;
+      }
+      .tray button[aria-pressed='true'],
+      .primary,
+      #walk.on,
+      #back {
+        background: var(--leaf);
+        color: #fffdf6;
+      }
+      .primary:hover,
+      #back:hover {
+        background: #133e31;
+      }
+      #save {
+        height: 49px;
+        border-radius: 15px;
+        padding: 0 20px;
+        box-shadow: var(--sh);
+      }
+      select {
+        background: transparent;
+        outline-offset: 0;
+        padding: 10px 5px 10px 3px;
+        font-weight: 550;
+        min-width: 101px;
+      }
+      select option {
+        color: #232922;
+        background: white;
+      }
+      .vr {
+        width: 1px;
+        height: 24px;
+        background: var(--edge);
+        margin: 0 6px;
+      }
+      .ico {
+        width: 40px;
+        padding: 0;
+      }
+      #walk,
+      #back {
+        height: 49px;
+        padding: 0 18px;
+      }
+      #views {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: calc(100% - 310px);
+        overflow: auto;
+        scrollbar-width: none;
+      }
+      #hint {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(100% + 12px);
+        color: #4d5c51;
+        font-size: 12px;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #notice,
+      #status {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 16px 25px;
+        white-space: nowrap;
+      }
+      #notice {
+        pointer-events: none;
+        max-width: 94vw;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        top: 17%;
+        z-index: 12;
+      }
+      #panel {
+        position: fixed;
+        top: calc(var(--gap) + 65px);
+        right: var(--gap);
+        width: 324px;
+        bottom: calc(var(--gap) + 68px);
+        display: flex;
+        flex-direction: column;
+        z-index: 6;
+        overflow: hidden;
+      }
+      #panel .head {
+        padding: 12px 15px 10px 20px;
+        justify-content: space-between;
+      }
+      h2 {
+        font:
+          25px/1.16 Georgia,
+          serif;
+      }
+      #query {
+        padding: 11px 12px;
+        margin: 0 16px 10px;
+        background: #e9eae4;
+        border-radius: 9px;
+        cursor: text;
+      }
+      .filter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 16px 8px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      #interactive {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--leaf);
+      }
+      #list {
+        overflow-y: auto;
+        padding: 0 10px 12px;
+        scrollbar-width: thin;
+        min-height: 40px;
+      }
+      #list button {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 13px;
+        padding: 9px 12px;
+        height: auto;
+        white-space: normal;
+        text-align: left;
+      }
+      #list button span {
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        color: #717b6f;
+      }
+      #list button.chosen {
+        background: #dae6d8;
+        color: var(--leaf);
+      }
+      #list .cap {
+        padding: 12px 12px 5px;
+        color: #717961;
+      }
+      #specific {
+        border-top: 1px solid var(--edge);
+        padding: 16px;
+        box-shadow: 0 -8px 14px #45321e07;
+        max-height: 52%;
+        overflow: auto;
+        flex-shrink: 0;
+      }
+      #specific h2 {
+        font-size: 21px;
+        margin: 6px 0;
+      }
+      #specific p {
+        font-size: 12px;
+        margin-bottom: 9px;
+        color: #6b6d63;
+      }
+      #ops {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 10px 0;
+      }
+      #ops button {
+        font-size: 12px;
+        padding: 0 10px;
+        background: #e9ece3;
+        height: 31px;
+        border-radius: 8px;
+      }
+      #ops button.on {
+        background: #c88047;
+        color: white;
+      }
+      #specific .row button {
+        flex: 1;
+        padding: 0 9px;
+        font-size: 13px;
+      }
+      #pop {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(434px, 92%);
+        padding: 23px;
+        z-index: 11;
+      }
+      #pop .row {
+        justify-content: space-between;
+      }
+      #pop p {
+        margin: 14px 0;
+        line-height: 1.57;
+      }
+      #pop b {
+        color: var(--leaf);
+      }
+      #pad {
+        position: fixed;
+        display: grid;
+        grid-template-columns: repeat(3, 41px);
+        gap: 3px;
+        right: var(--gap);
+        bottom: 148px;
+      }
+      #pad button {
+        background: var(--paper);
+        box-shadow: var(--sh);
+        touch-action: none;
+      }
+      [hidden],
+      .hide header,
+      .hide footer,
+      .hide #pad,
+      .hide #panel,
+      .hide #veil {
+        display: none !important;
+      }
+      @media (max-width: 1140px) {
+        #views button {
+          padding: 0 10px;
+        }
+        button {
+          font-size: 13px;
+        }
+        #views {
+          max-width: calc(100% - 245px);
+        }
+        #walk {
+          padding: 0 12px;
+        }
+      }
+      @media (max-width: 940px) {
+        #views {
+          bottom: 60px;
+          max-width: 100%;
+        }
+        #hint {
+          bottom: 118px;
+        }
+        #panel {
+          bottom: 146px;
+        }
+        #brand svg {
+          width: 32px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        #brand small {
+          font-size: 8px;
+        }
+        #tools .tray button span,
+        #save span {
+          display: none;
+        }
+        #save {
+          padding: 0;
+          width: 48px;
+        }
+        #tools {
+          gap: 6px;
+        }
+      }
+      @media (max-width: 670px) {
+        #brand svg {
+          display: none;
+        }
+        h1 {
+          font-size: 25px;
+        }
+        #brand small {
+          font-size: 7px;
+        }
+        header .tray {
+          gap: 0;
+        }
+        #brand {
+          gap: 0;
+        }
+        #tools .tray button {
+          width: 34px;
+          padding: 0;
+        }
+        #tools .vr {
+          display: none;
+        }
+        #tools select {
+          font-size: 12px;
+          min-width: 75px;
+          width: 90px;
+        }
+        #tools .tray,
+        #views {
+          padding: 3px;
+        }
+        #tools .tray button {
+          height: 34px;
+        }
+        #save {
+          width: 40px;
+          height: 42px;
+        }
+        #views {
+          width: 100%;
+          gap: 0;
+        }
+        #views button {
+          flex: 1;
+          font-size: 11.5px;
+          padding: 0 6px;
+          height: 35px;
+        }
+        #hint {
+          display: none;
+        }
+        #panel {
+          top: 82px;
+          width: min(330px, 92vw);
+          bottom: 130px;
+        }
+        #specific {
+          padding: 12px;
+        }
+        #pop {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 390px) {
+        #brand small {
+          display: none;
+        }
+        h1 {
+          font-size: 19px;
+          letter-spacing: 0.08em;
+        }
+      }
+      @media (max-height: 560px) {
+        #hint {
+          display: none;
+        }
+        #panel {
+          top: 8px;
+          bottom: 8px;
+        }
+        #panel #specific {
+          max-height: 56%;
+        }
+        #pad {
+          bottom: 119px;
+        }
+        #views {
+          bottom: 49px;
+        }
+        #pop {
+          max-height: 96dvh;
+          overflow: auto;
+        }
+      }
+
+      #facts {
+        background: #edf0e8;
+        border-radius: 12px;
+        padding: 14px;
+        line-height: 1.65;
+        margin-top: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      #facts strong {
+        display: block;
+        color: var(--leaf);
+      }
+      #pop {
+        max-height: 92dvh;
+        overflow: auto;
+      }
+      #exit {
+        height: 44px;
+        width: 44px;
+      }
+      #night .mode {
+        min-width: 30px;
+      }
+      @media (min-width: 941px) {
+        #tools #night {
+          width: auto;
+          padding: 0 12px;
+        }
+      }
+      @media (max-width: 940px) {
+        #night .mode {
+          display: none;
+        }
+      }
+      @media (max-width: 500px) {
+        #brand small {
+          display: none;
+        }
+        h1 {
+          font-size: 18px;
+          letter-spacing: 0.08em;
+        }
+        #exit {
+          width: 38px;
+          height: 40px;
+        }
+        header,
+        header > .row {
+          gap: 6px;
+        }
+      }
+      @media (max-width: 370px) {
+        #brand {
+          display: none;
+        }
+        :root {
+          --gap: 10px;
+        }
+        #specific .row {
+          gap: 3px;
+        }
+        #specific .row button {
+          padding: 0 6px;
+        }
+      }
+      @media (max-height: 510px) {
+        #panel {
+          overflow: auto;
+        }
+        #list {
+          min-height: 85px;
+        }
+        #panel #specific {
+          max-height: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Haven apartment"></canvas>
+    <div id="veil"></div>
+    <header>
+      <div class="row">
+        <button
+          class="ico surface"
+          id="exit"
+          title="Back to model library"
+          aria-label="Back to model library"
+          data-i="exit"
+        ></button>
+        <div id="brand">
+          <svg viewBox="0 0 42 48">
+            <path
+              d="M3 45V21a18 18 0 0 1 36 0v24H3Zm5-1V21a13 13 0 0 1 26 0v23M14 44V21a7 7 0 0 1 14 0v23M3 33h36M3 39h36"
+            />
+          </svg>
+          <div>
+            <h1>HAVEN</h1>
+            <small>One bedroom &nbsp; / &nbsp; 01</small>
+          </div>
+        </div>
+      </div>
+      <div id="tools" class="row">
+        <div class="tray">
+          <button
+            id="night"
+            title="Switch to night"
+            class="ico"
+            aria-label="Toggle day and night"
+            data-i="sun"
+          ></button>
+          <div class="vr"></div>
+          <select id="style" aria-label="Condition">
+            <option>Clean</option>
+            <option selected>Occupied</option>
+            <option>Abandoned</option>
+            <option>Aftermath</option>
+          </select>
+          <div class="vr"></div>
+          <button id="library" data-i="grid" title="Asset library" aria-label="Asset library">
+            <span>Assets</span>
+          </button>
+        </div>
+        <button
+          id="save"
+          class="primary"
+          data-i="down"
+          aria-label="Export apartment"
+          title="Export full apartment with selected condition"
+        >
+          <span>Export GLB</span>
+        </button>
+      </div>
+    </header>
+    <footer>
+      <div class="row">
+        <button id="walk" data-i="walk">Walk</button><button id="back" hidden>Return</button>
+      </div>
+      <div id="views" class="tray"></div>
+      <div class="tray">
+        <button
+          class="ico"
+          id="reset"
+          data-i="reset"
+          title="Reset view and objects"
+          aria-label="Reset"
+        ></button
+        ><button
+          class="ico"
+          id="help"
+          data-i="help"
+          aria-label="Apartment details and help"
+          title="Apartment details and help"
+        ></button
+        ><button class="ico" id="full" data-i="full" title="Fullscreen" aria-label="Fullscreen"></button>
+      </div>
+      <div id="hint"></div>
+    </footer>
+    <aside id="panel" hidden>
+      <div class="row head">
+        <h2>Asset library</h2>
+        <button id="close" class="ico" data-i="x" aria-label="Close library"></button>
+      </div>
+      <input id="query" type="search" placeholder="Search the apartment" aria-label="Search assets" />
+      <label class="filter"><input id="interactive" type="checkbox" />Only assets with controls</label>
+      <div id="list"></div>
+      <div id="specific" hidden>
+        <div class="cap" id="category"></div>
+        <h2 id="title"></h2>
+        <p id="size"></p>
+        <div id="ops"></div>
+        <div class="row">
+          <button id="solo" class="surface">Isolate</button
+          ><button id="shot" title="Transparent product image" aria-label="Transparent PNG">PNG</button
+          ><button id="piece" class="primary" data-i="down">Save GLB</button>
+        </div>
+      </div>
+    </aside>
+    <div id="pop" hidden>
+      <div class="row">
+        <h2>Explore Haven</h2>
+        <button class="ico" id="ok" aria-label="Close help" data-i="x"></button>
+      </div>
+      <div id="facts" aria-live="polite"></div>
+      <p>
+        <b>Overview</b> &nbsp; Drag to orbit, scroll to zoom or right-drag to pan. Choose a room below to
+        step inside.
+      </p>
+      <p>
+        <b>Walk</b> &nbsp; Drag to look. Use WASD or arrows to move and Shift to move faster. Tap a door
+        or drawer to open it. Escape returns to the overview.
+      </p>
+      <p>
+        <b>Assets</b> &nbsp; Select an object or find it in the library to inspect it, try its controls
+        or save it as a GLB or transparent PNG. Isolate opens it on its own.
+      </p>
+      <p>
+        <b>Export GLB</b> &nbsp; Saves the selected version with all walls, ceiling and motion clips. Day
+        and night lighting and temporary poses are preview controls.
+      </p>
+      <div class="row">
+        <span>H hides the interface</span><button id="share" class="primary">Copy link</button>
+      </div>
+    </div>
+    <div id="pad" hidden>
+      <i></i><button data-k="KeyW">↑</button><i></i><button data-k="KeyA">←</button
+      ><button data-k="KeyS">↓</button><button data-k="KeyD">→</button>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="status" class="surface">Preparing Haven…</div>
+  </body>
+</html>
