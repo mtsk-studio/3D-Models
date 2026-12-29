@@ -63,11 +63,11 @@
     "category": "Architecture",
     "background": "#ffe0bd",
     "view": [
-      -24,
-      14
+        -18,
+        11
     ],
-    "description": "Three diners sit at a timber counter beneath a tiled roof. Paper lanterns flank the open kitchen, with a bowl and chopsticks at each place.",
-    "hash": "67b57990f46732bf20c313dccece0cca00c5c9373e7790ef4e49cf6aa37dd9ed"
+      "description": "Under a curved tile roof, a chef prepares ramen for three diners at a timber counter. Look closely for noodles lifted with chopsticks, a red soup spoon and a tiny mountain stitched onto a jacket.",
+      "hash": "ea89251fe3b3c2836fb842918f22a4e720298f5c87d6d31747d8832ecede6888"
   },
   {
     "id": "saint-aurelia",
