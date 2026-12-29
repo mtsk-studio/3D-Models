@@ -7,7 +7,50 @@ import { resolve, join } from 'node:path'
 import { mkdtemp, mkdir, readFile, writeFile, unlink, readdir, rm, rename } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { generate } from './gallery.mjs'
-import { discover, metadata, inspect } from './catalog.mjs'
+import { discover, metadata, inspect, verifyGeometry } from './catalog.mjs'
+import { readGlb, transferLabel } from '../src/download.js'
+
+test('GLB progress follows decoded bytes, validates size and never rounds up to 100%', async () => {
+  const body = new ReadableStream({
+    start(controller) {
+      for (const bytes of [[1, 2], [3], [4, 5]]) controller.enqueue(new Uint8Array(bytes))
+      controller.close()
+    },
+  })
+  const response = new Response(body, { headers: { 'Content-Length': '3', 'Content-Encoding': 'gzip' } })
+  const seen = []
+  const result = await readGlb(response, 5, (v) => seen.push(v))
+  assert.deepEqual(seen, [2, 3, 5])
+  assert.deepEqual([...new Uint8Array(result)], [1, 2, 3, 4, 5])
+  assert.equal(transferLabel(7713347, 7713348).percent, '99%')
+  assert.deepEqual(transferLabel(3856674, 7713348), { amount: '3.86 MB / 7.71 MB', percent: '50%' })
+  assert.equal(transferLabel(7713348, 7713348).percent, '100%')
+  for (const total of [1, 3]) {
+    await assert.rejects(
+      readGlb(new Response('12'), total, () => {}),
+      /published size/,
+    )
+  }
+  await assert.rejects(
+    readGlb(new Response(null, { status: 404 }), 1, () => {}),
+    /404/,
+  )
+})
+
+test('GLB counts include instances in the active scene and skip unused meshes', () => {
+  const file = {
+    scene: 1,
+    scenes: [{ nodes: [3] }, { nodes: [0] }],
+    nodes: [{ children: [1, 2] }, { mesh: 0 }, { mesh: 0 }, { mesh: 1 }],
+    meshes: [
+      { primitives: [{ attributes: { POSITION: 0 }, indices: 1 }, { attributes: { POSITION: 2 } }] },
+      { primitives: [{ attributes: { POSITION: 0 } }] },
+    ],
+    accessors: [{ count: 4 }, { count: 6 }, { count: 3 }],
+  }
+  verifyGeometry(file, { vertices: 14, triangles: 6 })
+  assert.throws(() => verifyGeometry(file, { vertices: 7, triangles: 3 }), /disagree/)
+})
 
 test('Moving existing GLBs preserves viewer links, curated metadata and newest-first order', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'model-move-'))
@@ -44,6 +87,7 @@ test('Moving existing GLBs preserves viewer links, curated metadata and newest-f
   await writeFile(join(folder, 'New Jet.glb'), 'second model')
   commit(2)
   const before = await discover(root, editorial)
+  editorial.push({ id: before[0].id, name: 'New Jet', description: 'A twin-engine aircraft.' })
   await rename(original, join(folder, 'pocket-terminal.glb'))
   commit(3)
   const after = await discover(root, editorial)
@@ -52,6 +96,7 @@ test('Moving existing GLBs preserves viewer links, curated metadata and newest-f
     before.map(({ id, updated }) => [id, updated]),
   )
   assert.match(after[0].id, /^new-jet-/)
+  assert.equal(after[0].curated.description, 'A twin-engine aircraft.')
   assert.equal(after[1].id, 'pocket-terminal')
   assert.equal(after[1].curated.name, 'Retro Computer')
   await writeFile(original, 'namesake')

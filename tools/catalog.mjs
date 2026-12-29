@@ -111,12 +111,12 @@ export async function discover(root, editorial) {
     const filename = posix.basename(path)
     const primary = 'public/glb/' + filename
     const inLibrary = path === primary || (path === filename && !unique.has(primary))
-    const index = inLibrary ? editorial.findIndex((entry) => filename === entry.id + '.glb') : -1
-    const curated = editorial[index]
     const base = slug(stem(path))
     const canonical = inLibrary && filename === base + '.glb' && base.length > 0
     // Preserve canonical paths. Qualify other files so a new namesake can never steal a URL.
-    const id = curated?.id || (canonical ? base : (base || 'model') + '-' + digest(path).slice(0, 10))
+    const id = canonical ? base : (base || 'model') + '-' + digest(path).slice(0, 10)
+    const index = editorial.findIndex((entry) => entry.id === id)
+    const curated = editorial[index]
     files.push({
       path,
       id,
@@ -157,6 +157,36 @@ export async function inspect(bytes) {
   if (issues.numErrors)
     throw Error('Invalid glTF — ' + issues.messages.find((m) => m.severity === 0)?.message)
   return { json, warnings: issues.numWarnings }
+}
+
+// Check the renderer and cached measurements against the default scene's accessor counts.
+// Count a reused mesh once per node, and handle non-indexed triangles as well as indexed ones.
+export function verifyGeometry(json, stats) {
+  let vertices = 0,
+    triangles = 0
+  const pending = [...(json.scenes?.[json.scene ?? 0]?.nodes || [])]
+  while (pending.length) {
+    const node = json.nodes[pending.pop()]
+    if (node.children) pending.push(...node.children)
+    if (node.mesh == null) continue
+    // Leave other topology and extension-specific draw rules to the glTF loader.
+    if (node.extensions?.EXT_mesh_gpu_instancing || node.extensions?.KHR_node_visibility) return
+    for (const primitive of json.meshes[node.mesh].primitives) {
+      if ((primitive.mode ?? 4) !== 4) return
+      const position = primitive.attributes.POSITION
+      if (position == null) return
+      vertices += json.accessors[position].count
+      triangles += json.accessors[primitive.indices ?? position].count / 3
+    }
+  }
+  if (vertices !== stats.vertices || triangles !== stats.triangles)
+    throw Error(
+      'GLB counts disagree with the renderer: expected ' +
+        vertices +
+        ' vertices and ' +
+        triangles +
+        ' triangles',
+    )
 }
 
 export function metadata(file, json, hash) {

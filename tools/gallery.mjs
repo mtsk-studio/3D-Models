@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile, copyFile, readdir, unlink, appendFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { discover, inspect, describe, metadata, digest } from './catalog.mjs'
+import { discover, inspect, describe, metadata, digest, verifyGeometry } from './catalog.mjs'
 import { readModel } from './read-model.mjs'
 import { measure } from '../src/metrics.js'
 import { startRenderer } from './browser.mjs'
@@ -134,6 +134,12 @@ export async function generate({
           JSON.stringify({ stats: result.stats, checksum: digest(result.preview) }),
         )
         status = 'rendered'
+      }
+      try {
+        verifyGeometry(json, result.stats)
+      } catch (error) {
+        reject(file, error)
+        continue
       }
       Object.assign(row, result.stats, { bytes: bytes.length })
       row.description ||= describe(row)

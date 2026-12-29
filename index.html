@@ -131,7 +131,20 @@
       <div class="viewer">
         <div class="stage">
           <div id="viewport"></div>
-          <div id="placeholder"><img alt="" /><span role="status"></span></div>
+          <div id="placeholder">
+            <img alt="" />
+            <div id="transfer">
+              <div class="transfer-label">
+                <span id="loaded-bytes"></span>
+                <strong id="percent"></strong>
+              </div>
+              <progress id="progress" aria-label="Model download" value="0" max="1"></progress>
+              <span id="preparing" role="status" hidden>Preparing model…</span>
+            </div>
+            <div id="load-error" role="status" hidden>
+              3D view unavailable. You can still download the GLB.
+            </div>
+          </div>
           <button class="icon" id="expand" title="Expand viewer" aria-label="Expand viewer">
             <i data-icon="Maximize"></i>
           </button>

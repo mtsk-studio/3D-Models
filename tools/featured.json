@@ -1,5 +1,23 @@
 [
   {
+    "id": "night-heron-ramen-counter-b25a7c0c1b",
+    "name": "Night Heron Ramen Counter",
+    "category": "Architecture",
+    "background": "#cce9e0",
+    "view": [29, 19],
+    "description": "Five red stools line a wooden counter set with bowls of ramen. Indigo noren curtains and red lanterns hang beneath the tiled roof, with potted bamboo at each end.",
+    "hash": "cb31469af3a318ecd60a25de2e9e75b459f32541056e29eaab32521391d280ba"
+  },
+  {
+    "id": "swift-12-coastal-survey-jet-c2c634c641",
+    "name": "Swift 12 Coastal Survey Jet",
+    "category": "Aviation",
+    "background": "#deddf6",
+    "view": [29, 19],
+    "description": "A twin-engine survey jet with swept wings, upturned wingtips and a row of oval windows. A thin teal stripe runs along the white fuselage to the navy tail marked S-12.",
+    "hash": "bd04c323ab86df6f09e5205d04980c3449a489f8552b55feacb72ee6639b012e"
+  },
+  {
     "id": "ramen-shop",
     "name": "Ramen Shop",
     "category": "Architecture",
@@ -56,7 +74,7 @@
       -31,
       20
     ],
-    "description": "A two-tone instant camera with a ribbed lens barrel, a coral shutter button and a striped film door. The lens and shell use separate materials for easy recoloring.",
+    "description": "Rainbow stripes wrap over the cream and teal shell of this instant camera. A ribbed lens barrel sits between the red shutter button and the viewfinder.",
     "hash": "17b18edeeffc8fcd9f0f81d618be7f01324eb2ba4ede1132f53bda41bac4999c"
   },
   {
@@ -92,7 +110,7 @@
       26,
       9
     ],
-    "description": "A small, cherry-red table lamp with a domed shade and a warm diffuser. A power cord leads to an inline switch. Add a point light under the shade to illuminate your scene.",
+    "description": "A glossy cherry-red dome sits above a flared base and a warm diffuser. A short cord curls around the base to a matching inline switch.",
     "hash": "0d6008f1dce8d72a4fe9856e5675224f753e51aa0845f68f7df9e11e86412886"
   }
 ]

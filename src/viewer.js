@@ -15,7 +15,10 @@ function free(root) {
       for (const value of Object.values(material)) if (value?.isTexture) owned.add(value)
     }
   })
-  owned.forEach((resource) => resource.dispose())
+  owned.forEach((resource) => {
+    if (resource.isTexture) resource.source.data?.close?.()
+    resource.dispose()
+  })
 }
 
 // A GLB may bring its own full studio lighting in physical units.
@@ -48,8 +51,7 @@ function framing(object, angles, bounds) {
     .normalize()
   const y = vec().crossVectors(normal, x)
   const toLocal = new T.Matrix4().makeBasis(x, y, normal).transpose()
-  const points = [],
-    p = vec(),
+  const p = vec(),
     frame = new T.Box3()
   object.updateMatrixWorld(true)
   let useBounds = false,
@@ -64,21 +66,12 @@ function framing(object, angles, bounds) {
       node.isSkinnedMesh ||
       node.morphTargetInfluences?.length ||
       total > 500000
-    ) {
+    )
       useBounds = true
-      return
-    }
-    const matrix = toLocal.clone().multiply(node.matrixWorld)
-    const positions = node.geometry.attributes.position
-    for (let i = 0; i < positions.count; i++) {
-      p.fromBufferAttribute(positions, i).applyMatrix4(matrix)
-      frame.expandByPoint(p)
-      points.push(p.x, p.y, p.z)
-    }
   })
+  // Store only the projected coordinates needed on resize, in a single fixed-size buffer.
+  const points = new Float32Array((useBounds ? 8 : total) * 3)
   if (useBounds) {
-    points.length = 0
-    frame.makeEmpty()
     for (let i = 0; i < 8; i++) {
       p.set(
         i & 1 ? bounds.max.x : bounds.min.x,
@@ -86,8 +79,22 @@ function framing(object, angles, bounds) {
         i & 4 ? bounds.max.z : bounds.min.z,
       ).applyMatrix4(toLocal)
       frame.expandByPoint(p)
-      points.push(p.x, p.y, p.z)
+      p.toArray(points, i * 3)
     }
+  } else {
+    const matrix = new T.Matrix4()
+    let offset = 0
+    object.traverseVisible((node) => {
+      if (!node.isMesh && !node.isLine && !node.isPoints) return
+      matrix.multiplyMatrices(toLocal, node.matrixWorld)
+      const positions = node.geometry.attributes.position
+      for (let i = 0; i < positions.count; i++) {
+        p.fromBufferAttribute(positions, i).applyMatrix4(matrix)
+        frame.expandByPoint(p)
+        p.toArray(points, offset)
+        offset += 3
+      }
+    })
   }
   if (frame.isEmpty()) throw new Error('No visible geometry')
   const middle = frame.getCenter(vec())
@@ -109,7 +116,7 @@ function framing(object, angles, bounds) {
 
 export function mount(
   container,
-  url,
+  source,
   angles,
   onInteract,
   onError,
@@ -231,16 +238,21 @@ export function mount(
   controls.addEventListener('start', onInteract)
   controls.addEventListener('change', request)
   async function load() {
-    const response = await fetch(url, { signal })
-    if (!response.ok) throw new Error('HTTP ' + response.status + ' for ' + url)
+    // Live views already have the streamed bytes. The thumbnail renderer uses a local URL.
+    if (typeof source === 'string') {
+      const response = await fetch(source, { signal })
+      if (!response.ok) throw new Error('HTTP ' + response.status + ' for ' + source)
+      source = await response.arrayBuffer()
+    }
     const loader = new GLTFLoader()
     const release = compression.length
       ? (await import('./decoders.js')).configure(loader, renderer, compression)
       : null
     let object
     try {
-      object = (await loader.parseAsync(await response.arrayBuffer(), '')).scene
+      object = (await loader.parseAsync(source, '')).scene
     } finally {
+      source = null
       release?.()
     }
     if (closed) {

@@ -1,3 +1,4 @@
+import { readGlb, transferLabel } from './download.js'
 import {
   createElement,
   ArrowUpRight,
@@ -19,6 +20,7 @@ import {
   Minus,
   Monitor,
   Pause,
+  Plane,
   Play,
   Plus,
   RotateCcw,
@@ -47,6 +49,7 @@ const icons = {
   Minus,
   Monitor,
   Pause,
+  Plane,
   Play,
   Plus,
   RotateCcw,
@@ -77,11 +80,13 @@ let category = allModels,
   sequence = [],
   current,
   session,
+  pending,
   revision = 0,
   timer
 let catalog = JSON.parse($('#initial-catalog').textContent)
 const symbols = {
   'All models': 'Layers',
+  Aviation: 'Plane',
   Electronics: 'Monitor',
   Furniture: 'Armchair',
   Lighting: 'LampDesk',
@@ -273,6 +278,16 @@ $('#copy').onclick = async () => {
     $('#copy-state').textContent = ''
   }, 3500)
 }
+function progress(loaded, total) {
+  const { amount, percent } = transferLabel(loaded, total)
+  const bar = $('#progress')
+  bar.max = total
+  bar.value = loaded
+  bar.setAttribute('aria-valuetext', percent + ', ' + amount)
+  $('#loaded-bytes').textContent = amount
+  $('#percent').textContent = percent
+  $('#preparing').hidden = loaded !== total
+}
 function details(m) {
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
   $('#prev').disabled = $('#next').disabled = sequence.length <= 1
@@ -283,11 +298,11 @@ function details(m) {
   $('#model-title').textContent = m.name
   $('#desc').textContent = m.description
   $('#stats').replaceChildren()
-  for (const [name, value] of [
-    ['Format', 'GLB · ' + bytes(m)],
-    ['Triangles', count(m.triangles)],
-    ['Vertices', count(m.vertices)],
-    ['Meshes', count(m.meshes)],
+  for (const [name, value, note] of [
+    ['Format', 'GLB 2.0 · ' + bytes(m), count(m.bytes) + ' bytes'],
+    ['Triangles', count(m.triangles), 'Triangle count across all instances in the default scene.'],
+    ['Vertices', count(m.vertices), 'Vertex entries per instance, including seams and unused entries.'],
+    ['Meshes', count(m.meshes), 'Distinct mesh definitions in the file.'],
     ['Materials', count(m.materials)],
     ['Textures', count(m.textures)],
     ['Animations', count(m.animations)],
@@ -296,8 +311,9 @@ function details(m) {
     [
       'Size (W × H × D)',
       Math.max(...m.dimensions) >= 2000
-        ? m.dimensions.map((mm) => Number((mm / 1000).toFixed(2))).join(' × ') + ' m'
-        : m.dimensions.map((mm) => Number((mm / 10).toFixed(mm < 10 ? 4 : 1))).join(' × ') + ' cm',
+        ? m.dimensions.map((mm) => Number((mm / 1000).toFixed(3))).join(' × ') + ' m'
+        : m.dimensions.map((mm) => Number((mm / 10).toFixed(mm < 10 ? 4 : 2))).join(' × ') + ' cm',
+      'Default scene bounds along X, Y and Z, including any base.',
     ],
     ...(m.author ? [['Author', m.author]] : []),
     ...(m.copyright ? [['Copyright', m.copyright]] : []),
@@ -308,6 +324,13 @@ function details(m) {
       val = document.createElement('dd')
     key.textContent = name
     val.textContent = value
+    if (note) {
+      val.title = note
+      const detail = document.createElement('span')
+      detail.className = 'sr'
+      detail.textContent = ' ' + note
+      val.append(detail)
+    }
     $('#stats').append(key, val)
   }
   $('#download').href = file(m)
@@ -316,7 +339,9 @@ function details(m) {
   $('#copy').replaceChildren(icon('Link2'))
   $('.stage').style.setProperty('--tint', m.background)
   $('#placeholder img').src = image(m)
-  $('#placeholder span').textContent = 'Loading 3D view · ' + bytes(m)
+  $('#transfer').hidden = false
+  $('#load-error').hidden = true
+  progress(0, m.bytes)
   $('#placeholder').hidden = false
   $('#controls').hidden = $('#tip').hidden = true
   $('#wire').setAttribute('aria-pressed', 'false')
@@ -326,6 +351,8 @@ async function route() {
   const m = catalog.find((it) => '#/' + it.id === location.hash)
   if (m === current) return
   const token = ++revision
+  pending?.abort()
+  pending = null
   session?.dispose()
   session = null
   clearTimeout(timer)
@@ -342,14 +369,25 @@ async function route() {
   model.scrollTop = $('.details').scrollTop = 0
   function fallback() {
     if (revision !== token) return
-    $('#placeholder span').textContent = '3D view unavailable. The GLB download is still available.'
+    $('#transfer').hidden = true
+    $('#load-error').hidden = false
     $('#placeholder').hidden = false
     $('#controls').hidden = $('#tip').hidden = true
   }
   try {
-    const { mount } = await import('./viewer.js')
+    // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
+    pending = new AbortController()
+    const [{ mount }, data] = await Promise.all([
+      import('./viewer.js'),
+      fetch(file(m), { signal: pending.signal }).then((response) =>
+        readGlb(response, m.bytes, (loaded) => {
+          if (revision === token) progress(loaded, m.bytes)
+        }),
+      ),
+    ])
     if (token !== revision) return
-    session = mount($('#viewport'), file(m), m.view, () => setRotation(false), fallback, {
+    pending = null
+    session = mount($('#viewport'), data, m.view, () => setRotation(false), fallback, {
       compression: m.compression,
     })
     await session.ready
@@ -359,6 +397,8 @@ async function route() {
   } catch (error) {
     if (token !== revision) return
     console.warn('Cannot display ' + file(m), error)
+    pending?.abort()
+    pending = null
     session?.dispose()
     session = null
     fallback()
