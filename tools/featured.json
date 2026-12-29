@@ -1,5 +1,15 @@
 [
   {
+    "id": "aegis",
+    "name": "Aegis Submarine",
+    "category": "Vehicles",
+    "rig": "aegis",
+    "background": "#c4e5ee",
+    "view": [-39, 17],
+    "description": "A deep-sea exploration submarine with a yellow pressure hull and a panoramic observation dome. Drive three propellers, operate the twin grippers or take the pilot’s seat.",
+    "hash": "eb4c9a17566bbef5285e4f218f426852e79f7fe6b423da5986ddda36d3b33b87"
+  },
+  {
     "id": "night-heron-ramen-counter-b25a7c0c1b",
     "name": "Night Heron Ramen Counter",
     "category": "Architecture",

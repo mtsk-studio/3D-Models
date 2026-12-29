@@ -207,6 +207,7 @@ export function metadata(file, json, hash) {
   return {
     id: file.id,
     name,
+    rig: authored?.rig,
     category: category === 'All models' ? 'Other' : category,
     description,
     filename: posix.basename(file.path),
@@ -220,6 +221,7 @@ export function metadata(file, json, hash) {
     textures: json.textures?.length || 0,
     animations: json.animations?.length || 0,
     skins: json.skins?.length || 0,
+    ...(json.skins?.length ? { joints: new Set(json.skins.flatMap((skin) => skin.joints)).size } : {}),
     generator: printable(json.asset?.generator),
     author: printable(extras.author || extras.creator),
     copyright: printable(json.asset?.copyright),

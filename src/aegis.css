@@ -1,0 +1,293 @@
+.has-rig #tip.over-cabin {
+  background: #ffffffeb;
+  width: max-content;
+  max-width: 96%;
+  padding: 3px 9px;
+  border-radius: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 15px;
+}
+@media (max-width: 800px) {
+  .has-rig #tip.over-cabin {
+    bottom: 8px;
+  }
+}
+.has-rig .info {
+  margin: 0;
+  padding-top: 14px;
+}
+.has-rig .actions {
+  margin-top: 14px;
+}
+.has-rig .details {
+  padding-bottom: 18px;
+}
+#rig-panel,
+#rig-views {
+  font-size: 13px;
+  font-weight: 550;
+}
+#rig-views:not(:empty) {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(252px, calc(100% - 128px));
+}
+.rig-options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  background: #f3f3f7;
+  border-radius: 11px;
+  padding: 4px;
+}
+.rig-options button,
+.arm-actions button,
+#thrusters button,
+#rig-reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  border-radius: 8px;
+  color: #535360;
+  font-weight: 620;
+}
+.rig-options button:hover,
+.arm-actions button:hover,
+#thrusters button:hover,
+#rig-reset:hover {
+  background: #eae9f5;
+  color: var(--accent);
+}
+.rig-options button[aria-pressed='true'] {
+  color: var(--accent);
+  background: white;
+  box-shadow: 0 1px 5px #27234318;
+}
+#rig-views .rig-options {
+  background: #ffffffed;
+  box-shadow: 0 3px 14px #22244212;
+}
+#rig-views button[aria-pressed='true'],
+#rig-speed button[aria-pressed='true'],
+#retrieve {
+  background: var(--accent);
+  color: white;
+}
+#rig-tabs .rig-options {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0;
+  gap: 0;
+  background: none;
+  margin: 11px 0 16px;
+}
+#rig-tabs button {
+  min-height: 40px;
+  border-radius: 6px 6px 0 0;
+}
+#rig-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+  box-shadow: 0 2px var(--accent);
+}
+.rig-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.rig-top b {
+  font-size: 15px;
+}
+#rpm {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rig-range {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 73px 1fr 52px;
+  gap: 6px;
+  min-height: 39px;
+}
+.rig-range input {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.rig-range output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+#thrusters,
+.arm-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+#thrusters button,
+.arm-actions button {
+  border: 1px solid var(--line);
+}
+#thrusters button i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c2c2ce;
+}
+#thrusters button[aria-pressed='true'] {
+  background: #f0f9f6;
+  color: #1b6c59;
+  border-color: #cce8df;
+}
+#thrusters button[aria-pressed='true'] i {
+  background: #1d9676;
+}
+.rig-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 41px;
+  border-top: 1px solid var(--line);
+}
+.rig-toggle svg {
+  color: #62616e;
+}
+.rig-toggle:hover,
+.rig-toggle[aria-checked='true'] svg {
+  color: var(--accent);
+}
+.rig-toggle span {
+  margin-left: auto;
+  width: 33px;
+  border-radius: 14px;
+  padding: 3px;
+  background: #c9c9d3;
+}
+.rig-toggle span::before {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  background: white;
+  transition: transform 0.14s ease;
+}
+.rig-toggle[aria-checked='true'] span {
+  background: var(--accent);
+}
+.rig-toggle[aria-checked='true'] span::before {
+  transform: translateX(13px);
+}
+#arm-joints {
+  padding: 6px 0 10px;
+}
+.arm-actions {
+  grid-template-columns: 1.5fr 1fr 1fr;
+  margin-bottom: 0;
+}
+.arm-actions button {
+  min-height: 37px;
+}
+#retrieve:hover {
+  background: #4936d6;
+}
+#seat-choices .rig-options {
+  grid-template-columns: 0.72fr 1.23fr 1.05fr;
+}
+#crew-status,
+.rig-help {
+  color: var(--muted);
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#crew-status {
+  margin: 12px 0 8px;
+}
+.rig-help {
+  font-size: 12px;
+  margin-top: 6px;
+}
+#pilot-fit {
+  margin: 0 0 8px;
+}
+#pilot-fit .rig-range {
+  min-height: 33px;
+}
+#rig-reset {
+  margin: 8px auto 0;
+  font-size: 12px;
+  padding: 0 10px;
+}
+@media (max-width: 800px) and (min-height: 541px), (max-width: 800px) and (orientation: portrait) {
+  .has-rig:not(.expanded) .viewer {
+    display: flex;
+    flex-direction: column;
+    height: 94dvh;
+  }
+  .has-rig:not(.expanded) .stage {
+    height: 44dvh;
+    flex-shrink: 0;
+  }
+  .has-rig .details {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 16px;
+  }
+  .has-rig .info {
+    padding-top: 0;
+  }
+}
+@media (max-width: 580px) {
+  #rig-views:not(:empty) {
+    top: 14px;
+    width: calc(100% - 112px);
+    max-width: 245px;
+  }
+  #rig-views {
+    font-size: 12px;
+  }
+  #rig-views .rig-options {
+    padding: 3px;
+  }
+  #rig-views button {
+    min-height: 30px;
+  }
+}
+@media (max-width: 390px), (max-height: 540px) and (orientation: landscape) {
+  #rig-panel {
+    font-size: 12px;
+  }
+  #rig-tabs svg,
+  #seat-choices svg {
+    display: none;
+  }
+  .has-rig .details {
+    padding-inline: 14px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #rig-views:not(:empty) {
+    left: auto;
+    right: 10px;
+    transform: none;
+    width: min(248px, calc(100% - 78px));
+  }
+  .expanded #rig-views:not(:empty) {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

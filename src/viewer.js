@@ -8,6 +8,7 @@ const vec = () => new T.Vector3()
 function free(root) {
   const owned = new Set()
   root.traverse((o) => {
+    if (o.skeleton) owned.add(o.skeleton)
     if (!o.geometry || !o.material) return
     owned.add(o.geometry)
     for (const material of [].concat(o.material)) {
@@ -43,7 +44,7 @@ function balanceLights(object, radius) {
 
 // Project the actual mesh into the opening camera basis. This avoids large
 // empty borders around diagonal arms and tall props with a narrow silhouette.
-function framing(object, angles, bounds) {
+function framing(object, angles, bounds, articulated) {
   const [az, el] = angles.map(T.MathUtils.degToRad)
   const normal = vec().setFromSphericalCoords(1, Math.PI / 2 - el, az)
   const x = vec()
@@ -63,7 +64,7 @@ function framing(object, angles, bounds) {
     total += node.geometry.attributes.position.count
     if (
       node.isInstancedMesh ||
-      node.isSkinnedMesh ||
+      (node.isSkinnedMesh && !articulated) ||
       node.morphTargetInfluences?.length ||
       total > 500000
     )
@@ -89,7 +90,9 @@ function framing(object, angles, bounds) {
       matrix.multiplyMatrices(toLocal, node.matrixWorld)
       const positions = node.geometry.attributes.position
       for (let i = 0; i < positions.count; i++) {
-        p.fromBufferAttribute(positions, i).applyMatrix4(matrix)
+        if (node.isSkinnedMesh) node.getVertexPosition(i, p)
+        else p.fromBufferAttribute(positions, i)
+        p.applyMatrix4(matrix)
         frame.expandByPoint(p)
         p.toArray(points, offset)
         offset += 3
@@ -120,7 +123,7 @@ export function mount(
   angles,
   onInteract,
   onError,
-  { capture = false, compression = [] } = {},
+  { capture = false, compression = [], attachRig } = {},
 ) {
   const canvas = document.createElement('canvas')
   canvas.tabIndex = 0
@@ -149,6 +152,9 @@ export function mount(
   const controller = new AbortController()
   const signal = controller.signal
   const lines = new T.MeshBasicMaterial({ wireframe: true, color: 0x373558 })
+  let rig,
+    view = {},
+    eye
   let frame,
     visible = false,
     closed = false,
@@ -165,13 +171,21 @@ export function mount(
   function draw(time) {
     frame = 0
     if (closed || !visible) return
+    const dt = Math.min(0.1, (time - last) / 1000)
+    if (rig?.advance(dt)) request()
     if (controls.autoRotate) {
-      controls.update(Math.min(0.05, (time - last) / 1000))
+      controls.update(Math.min(0.05, dt))
       request()
     }
     last = time
     if (shadow) shadow.visible = !scene.overrideMaterial && camera.position.y > shadow.position.y
-    renderer.render(scene, camera)
+    if (eye) {
+      eye.quaternion.copy(camera.quaternion)
+      eye.aspect = camera.aspect
+      eye.fov = T.MathUtils.clamp((view.fov * controls.getDistance()) / priorDistance, 30, 115)
+      eye.updateProjectionMatrix()
+    }
+    renderer.render(scene, eye || camera)
   }
   function resize() {
     const w = container.clientWidth,
@@ -182,14 +196,20 @@ export function mount(
     const margin = capture ? 0 : Math.min(h * 0.24, 94)
     camera.setViewOffset(w, h, 0, margin * 0.4, w, h)
     const tangent = Math.tan(T.MathUtils.degToRad(camera.fov / 2))
-    const d = fit.distance(
-      tangent * camera.aspect * (capture ? 0.755 : 0.82),
-      tangent * (1 - margin / h) * (capture ? 0.755 : 0.81),
-    )
-    controls.minDistance = d * 0.16
-    controls.maxDistance = d * 4
-    controls.position0.copy(fit.normal).multiplyScalar(d).add(fit.center)
-    controls.target0.copy(fit.center)
+    const d =
+      (view.scale || 1) *
+      fit.distance(
+        tangent * camera.aspect * (capture ? 0.755 : 0.82),
+        tangent * (1 - margin / h) * (capture ? 0.755 : 0.81),
+      )
+    controls.minDistance = d * (eye ? 30 / view.fov : 0.16)
+    controls.maxDistance = d * (eye ? 115 / view.fov : 4)
+    controls.target0.copy(view.center || fit.center)
+    controls.position0
+      .copy(view.normal || fit.normal)
+      .normalize()
+      .multiplyScalar(d)
+      .add(controls.target0)
     if (priorDistance) {
       camera.position
         .sub(controls.target)
@@ -201,6 +221,17 @@ export function mount(
     request()
   }
   const observer = new ResizeObserver(resize)
+  function setView(next) {
+    view = next
+    eye = null
+    if (view.eye) {
+      eye = new T.PerspectiveCamera(view.fov, 1, 0.01, camera.far)
+      eye.position.copy(view.eye)
+    }
+    controls.enablePan = !eye
+    priorDistance = 0
+    resize()
+  }
   function zoom(scale) {
     controls.dollyIn(scale)
   }
@@ -248,9 +279,11 @@ export function mount(
     const release = compression.length
       ? (await import('./decoders.js')).configure(loader, renderer, compression)
       : null
-    let object
+    let object, animations
     try {
-      object = (await loader.parseAsync(source, '')).scene
+      const gltf = await loader.parseAsync(source, '')
+      object = gltf.scene
+      animations = gltf.animations
     } finally {
       source = null
       release?.()
@@ -267,7 +300,8 @@ export function mount(
     camera.far = radius * 60
     if (!Number.isFinite(radius) || !radius) throw Error('No visible geometry')
     balanceLights(object, radius)
-    fit = framing(object, angles, bounds)
+    const articulated = !!object.getObjectByName('Aegis_Root')
+    fit = framing(object, angles, bounds, articulated)
     const studio = new RoomEnvironment()
     const pmrem = new T.PMREMGenerator(renderer)
     try {
@@ -301,11 +335,14 @@ export function mount(
     const rim = new T.DirectionalLight(0xf2f6ff, 1.37)
     rim.position.set(1, 1, -1.5)
     scene.add(rim)
-    if (!fit.useBounds) {
+    if (!fit.useBounds && !articulated) {
       shadow = groundShadow(object, bounds, radius)
       scene.add(shadow)
     }
     renderer.shadowMap.needsUpdate = true
+    if (attachRig) {
+      rig = attachRig({ object, animations, renderer, signal, setView, request, free, onInteract })
+    }
     resize()
     observer.observe(container)
     visible = true
@@ -331,6 +368,7 @@ export function mount(
       if (closed) return
       closed = true
       controller.abort()
+      rig?.dispose()
       observer.disconnect()
       cancelAnimationFrame(frame)
       controls.removeEventListener('change', request)

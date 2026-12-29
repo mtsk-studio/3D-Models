@@ -348,6 +348,61 @@ article {
   letter-spacing: -0.015em;
   color: #272735;
 }
+.rig-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 20px;
+  padding: 7px 11px;
+  background: var(--accent);
+  color: white;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.thumb .rig-tag {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  box-shadow: 0 2px 7px #241d581c;
+}
+.caption .rig-tag,
+.list .thumb .rig-tag,
+#rig-views:empty,
+#rig-panel:empty {
+  display: none;
+}
+.list .caption .rig-tag,
+#category .rig-tag {
+  background: var(--soft);
+  color: var(--accent);
+  padding: 5px 9px;
+}
+.list .caption .rig-tag {
+  display: inline-flex;
+  margin-top: 7px;
+}
+#category .rig-tag {
+  margin-left: 6px;
+}
+.has-rig #category {
+  flex-wrap: wrap;
+}
+.has-rig #model-title {
+  font-size: clamp(26px, 2.35vw, 32px);
+}
+@media (max-width: 800px) {
+  .has-rig #category {
+    clear: both;
+    padding-top: 12px;
+    margin-bottom: 8px;
+  }
+  .has-rig .pager {
+    float: none;
+    margin-top: -6px;
+  }
+}
 .caption {
   margin-top: 16px;
   padding: 0 48px 0 2px;

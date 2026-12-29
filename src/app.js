@@ -26,6 +26,8 @@ import {
   RotateCcw,
   Search,
   SearchX,
+  SlidersHorizontal,
+  Ship,
   X,
 } from 'lucide'
 
@@ -55,6 +57,8 @@ const icons = {
   RotateCcw,
   Search,
   SearchX,
+  SlidersHorizontal,
+  Ship,
   X,
 }
 const icon = (name, size = 18) =>
@@ -90,6 +94,7 @@ const symbols = {
   Electronics: 'Monitor',
   Furniture: 'Armchair',
   Lighting: 'LampDesk',
+  Vehicles: 'Ship',
 }
 function renderCategories() {
   const categories = [allModels, ...new Set(catalog.map((m) => m.category).sort())]
@@ -135,6 +140,14 @@ function card(m, i) {
     meta.append(part)
   }
   caption.append(title, meta)
+  if (m.rig) {
+    open.setAttribute('aria-label', 'View ' + m.name + ' in 3D with rig controls')
+    const tag = document.createElement('span')
+    tag.className = 'rig-tag'
+    tag.append(icon('SlidersHorizontal', 14), 'Rig controls')
+    thumb.append(tag)
+    caption.append(tag.cloneNode(true))
+  }
   open.append(thumb, caption)
   open.addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return
@@ -159,7 +172,17 @@ function render() {
     (m) =>
       (category === allModels || m.category === category) &&
       q.every((t) =>
-        (m.name + ' ' + m.category + ' ' + m.description + ' ' + m.filename + ' GLB')
+        (
+          m.name +
+          ' ' +
+          m.category +
+          ' ' +
+          m.description +
+          ' ' +
+          m.filename +
+          ' GLB' +
+          (m.rig ? ' rigged rig controls interactive special pilot hatch cockpit' : '')
+        )
           .toLowerCase()
           .includes(t),
       ),
@@ -240,7 +263,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (
     model.open &&
-    document.activeElement.tagName !== 'CANVAS' &&
+    !document.activeElement.matches('canvas,input,select,textarea') &&
     ['ArrowLeft', 'ArrowRight'].includes(e.key)
   )
     step(e.key === 'ArrowLeft' ? -1 : 1)
@@ -289,6 +312,10 @@ function progress(loaded, total) {
   $('#preparing').hidden = loaded !== total
 }
 function details(m) {
+  model.classList.toggle('has-rig', m.rig === 'aegis')
+  $('#rig-panel').replaceChildren()
+  $('#rig-views').replaceChildren()
+  $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
   $('#prev').disabled = $('#next').disabled = sequence.length <= 1
   $('#category').replaceChildren(
@@ -296,6 +323,12 @@ function details(m) {
     m.category,
   )
   $('#model-title').textContent = m.name
+  if (m.rig) {
+    const label = document.createElement('span')
+    label.className = 'rig-tag'
+    label.append(icon('SlidersHorizontal', 14), 'Rigged · ' + m.animations + ' clips')
+    $('#category').append(label)
+  }
   $('#desc').textContent = m.description
   $('#stats').replaceChildren()
   for (const [name, value, note] of [
@@ -307,6 +340,7 @@ function details(m) {
     ['Textures', count(m.textures)],
     ['Animations', count(m.animations)],
     ...(m.skins ? [['Skins', count(m.skins)]] : []),
+    ...(m.joints ? [['Rig joints', count(m.joints)]] : []),
     ...(m.compression.length ? [['Compression', m.compression.join(', ')]] : []),
     [
       'Size (W × H × D)',
@@ -377,18 +411,20 @@ async function route() {
   try {
     // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
     pending = new AbortController()
-    const [{ mount }, data] = await Promise.all([
+    const [{ mount }, data, rig] = await Promise.all([
       import('./viewer.js'),
       fetch(file(m), { signal: pending.signal }).then((response) =>
         readGlb(response, m.bytes, (loaded) => {
           if (revision === token) progress(loaded, m.bytes)
         }),
       ),
+      m.rig === 'aegis' ? import('./aegis.js') : null,
     ])
     if (token !== revision) return
     pending = null
     session = mount($('#viewport'), data, m.view, () => setRotation(false), fallback, {
       compression: m.compression,
+      attachRig: rig?.attachRig,
     })
     await session.ready
     if (token !== revision) return
