@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "validate": "node tools/gallery.mjs",
     "format": "prettier --write src tools/*.mjs tools/thumbnail.js index.html vite.config.js package.json",
-    "test": "node --test tools/gallery.test.mjs tools/aegis.test.mjs tools/pip.test.mjs tools/koyo.test.mjs tools/midnight.test.mjs"
+    "test": "node --test tools/gallery.test.mjs tools/aegis.test.mjs tools/pip.test.mjs tools/koyo.test.mjs tools/midnight.test.mjs tools/resolute.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "6.0.1",

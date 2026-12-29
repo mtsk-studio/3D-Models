@@ -14,7 +14,7 @@ export function selectMeshes(parser, bindings) {
   return selected
 }
 
-export function bindTaps({ object, assets, renderer, camera, signal }, onSelect) {
+export function bindTaps({ object, assets, renderer, camera, activeCamera, signal }, onSelect) {
   // Ignore orbit gestures. Raycast only on a short single-pointer tap, and stop
   // at the front visible surface so an occluded part cannot be activated.
   const ray = new Raycaster(),
@@ -52,9 +52,13 @@ export function bindTaps({ object, assets, renderer, camera, signal }, onSelect)
         (2 * (e.clientX - rect.left)) / rect.width - 1,
         1 - (2 * (e.clientY - rect.top)) / rect.height,
       )
-      camera.updateMatrixWorld()
-      ray.setFromCamera(point, camera)
-      const hit = ray.intersectObject(object, true).find((h) => h.object.matrixWorld.determinant() !== 0)
+      const lens = activeCamera?.() || camera
+      lens.updateMatrixWorld()
+      ray.setFromCamera(point, lens)
+      const hit = ray.intersectObject(object, true).find((h) => {
+        for (let node = h.object; node; node = node.parent) if (!node.visible) return false
+        return h.object.matrixWorld.determinant() !== 0
+      })
       const action = assets.selected.get(hit?.object)
       if (!action) return
       onSelect(action)

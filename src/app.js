@@ -189,6 +189,7 @@ function render() {
           (m.rig === 'aegis' ? ' pilot hatch cockpit' : '') +
           (m.rig === 'koyo' ? ' koyo temple japan autumn petals shoji bell' : '') +
           (m.rig === 'midnight' ? ' train engine railway railroad headlamp chimney track 407' : '') +
+          (m.rig === 'resolute' ? ' battleship navy ship bb71 aircraft cockpit bridge interior' : '') +
           (m.rig === 'pip' ? ' pip01 robot character wave walk blink wink scan' : '')
         )
           .toLowerCase()
@@ -459,7 +460,9 @@ async function route() {
             ? import('./koyo.js')
             : m.rig === 'midnight'
               ? import('./midnight.js')
-              : null,
+              : m.rig === 'resolute'
+                ? import('./resolute.js')
+                : null,
     ])
     if (token !== revision) return
     pending = null

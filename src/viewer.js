@@ -57,6 +57,7 @@ function framing(object, angles, bounds, articulated) {
   object.updateMatrixWorld(true)
   let useBounds = false,
     total = 0
+  const pointLimit = object.getObjectByName('Resolute') ? 800000 : 500000
   object.traverseVisible((node) => {
     if (!node.isMesh && !node.isLine && !node.isPoints) return
     node.castShadow = true
@@ -66,7 +67,7 @@ function framing(object, angles, bounds, articulated) {
       node.isInstancedMesh ||
       (node.isSkinnedMesh && !articulated) ||
       node.morphTargetInfluences?.length ||
-      total > 500000
+      total > pointLimit
     )
       useBounds = true
   })
@@ -180,6 +181,7 @@ export function mount(
     last = time
     if (shadow) shadow.visible = !scene.overrideMaterial && camera.position.y > shadow.position.y
     if (eye) {
+      eye.position.copy(view.eye)
       eye.quaternion.copy(camera.quaternion)
       eye.aspect = camera.aspect
       eye.fov = T.MathUtils.clamp((view.fov * controls.getDistance()) / priorDistance, 30, 115)
@@ -360,6 +362,7 @@ export function mount(
         animations,
         assets,
         camera,
+        activeCamera: () => eye || camera,
         renderer,
         signal,
         setView,

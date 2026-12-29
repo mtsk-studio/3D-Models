@@ -1,5 +1,25 @@
 [
   {
+    "id": "resolute",
+    "name": "Resolute BB-71",
+    "category": "Vehicles",
+    "rig": "resolute",
+    "background": "#c4ddec",
+    "view": [43, 20],
+    "description": "Resolute in her commissioned finish, with teak decks, three main turrets and a Sea Falcon on the stern catapult. Take the helm on the bridge or explore twelve rooms below deck.",
+    "hash": "88ac9bd169bd259ce183030b583228728d964833c9c55364dbbb0dd351cac34d"
+  },
+  {
+    "id": "resolute-veteran",
+    "name": "Resolute BB-71 · Veteran",
+    "category": "Vehicles",
+    "rig": "resolute",
+    "background": "#d6d5d2",
+    "view": [50, 17],
+    "description": "The war-worn edition of Resolute BB-71 carries scorched armour and impact marks. Turn the turrets, run the deck crane or step inside the engine rooms to see the gauges and steam pipes.",
+    "hash": "bea78048f82c9d22785708dac91e2f89176c0c88b5e5787cb644d5d2cc2ad5d8"
+  },
+  {
     "id": "midnight-express",
     "name": "Midnight Express",
     "category": "Vehicles",

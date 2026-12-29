@@ -1,0 +1,121 @@
+.ship-views,
+#ship-walk,
+#ship-edition,
+.ship-tools,
+#ship-pause {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.ship-views,
+#ship-walk {
+  background: #ffffffed;
+  box-shadow: 0 3px 14px #22244212;
+  border-radius: 12px;
+  padding: 3px;
+}
+.ship-views label {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  align-items: center;
+  color: var(--accent);
+  min-width: 0;
+}
+.ship-views svg {
+  flex-shrink: 0;
+}
+.ship-views select {
+  width: 100%;
+  min-width: 0;
+  height: 33px;
+  font-weight: 650;
+  text-align: center;
+}
+.ship-views button,
+#ship-walk button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+#ship-walk {
+  width: fit-content;
+  margin: 6px auto 0;
+  font-size: 18px;
+}
+.ship-views button:hover,
+#ship-walk button:hover,
+.ship-tools button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+#ship-edition,
+.ship-tools {
+  font-size: 12px;
+  color: var(--muted);
+}
+#ship-edition {
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+#ship-edition a,
+#ship-controls [data-aim] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.ship-tools {
+  margin: -5px 0 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.ship-tools #rig-reset {
+  margin: 0;
+}
+#ship-pause {
+  padding: 7px 9px;
+  border-radius: 8px;
+}
+#ship-pause:disabled {
+  opacity: 0.45;
+}
+.crane-label {
+  margin-top: 10px;
+}
+#ship-bank .rig-options {
+  grid-template-columns: 1fr 1.5fr 1fr;
+}
+#salvo {
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 0;
+  border-radius: 10px;
+  color: white;
+  background: var(--accent);
+  font-weight: 650;
+}
+#salvo:hover {
+  background: #4036bb;
+}
+#ship-hint {
+  margin: 9px 0 0;
+}
+#ship-controls .rig-toggle {
+  min-height: 36px;
+}
+#ship-controls .rig-range {
+  min-height: 36px;
+}
+@media (max-width: 480px) {
+  .ship-views label svg {
+    display: none;
+  }
+  .ship-views select {
+    font-size: 12px;
+  }
+  #ship-walk button {
+    height: 29px;
+  }
+}
