@@ -188,6 +188,7 @@ function render() {
           (m.rig ? ' rigged rig controls interactive special' : '') +
           (m.rig === 'aegis' ? ' pilot hatch cockpit' : '') +
           (m.rig === 'koyo' ? ' koyo temple japan autumn petals shoji bell' : '') +
+          (m.rig === 'midnight' ? ' train engine railway railroad headlamp chimney track 407' : '') +
           (m.rig === 'pip' ? ' pip01 robot character wave walk blink wink scan' : '')
         )
           .toLowerCase()
@@ -456,7 +457,9 @@ async function route() {
           ? import('./pip.js')
           : m.rig === 'koyo'
             ? import('./koyo.js')
-            : null,
+            : m.rig === 'midnight'
+              ? import('./midnight.js')
+              : null,
     ])
     if (token !== revision) return
     pending = null

@@ -1,5 +1,15 @@
 [
   {
+    "id": "midnight-express",
+    "name": "Midnight Express",
+    "category": "Vehicles",
+    "rig": "midnight",
+    "background": "#ccd9eb",
+    "view": [46, 16],
+    "description": "Steam locomotive No. 407 pulls a coal tender behind a brass-trimmed boiler. Watch the pistons drive three pairs of crimson wheels or step into the cab to see the glowing firebox and pressure gauges.",
+    "hash": "23023723adb6d1c5f2199f6edd8ad3f9abe8cd8006f35d29669d53592671a812"
+  },
+  {
     "id": "koyo",
     "name": "Kōyō Mountain Shrine",
     "category": "Architecture",

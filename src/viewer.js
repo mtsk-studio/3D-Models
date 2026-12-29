@@ -339,8 +339,8 @@ export function mount(
     const rim = new T.DirectionalLight(0xf2f6ff, 1.37)
     rim.position.set(1, 1, -1.5)
     scene.add(rim)
-    if (explorer) {
-      // Receive the moving feet's shadows without baking the rest pose into the floor.
+    if (explorer || object.name === 'Midnight_Express_407') {
+      // Moving parts and removable scenery need a live shadow instead of a baked silhouette.
       shadow = new T.Mesh(
         new T.PlaneGeometry(radius * 6, radius * 6),
         new T.ShadowMaterial({ opacity: 0.14, color: 0x202036, depthWrite: false }),

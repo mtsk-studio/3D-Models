@@ -1,4 +1,5 @@
-import { Raycaster, Vector2, Vector3 } from 'three'
+import { selectMeshes, bindTaps } from './rig-taps.js'
+import { Vector3 } from 'three'
 import { Bell, Flower2, DoorOpen, Lightbulb, Volume2, RotateCcw, Info, SlidersHorizontal } from 'lucide'
 import { $, icon, mark, options, toggle } from './rig-ui.js'
 import { shrineMotion } from './koyo-motion.js'
@@ -18,16 +19,7 @@ const html = `
 // Resolve the GLB's node selectors and embedded MP3 while the parser owns the buffer.
 async function assets({ scene, parser }) {
   const { bindings, ringAudio } = scene.getObjectByName('Koyo').userData.controls
-  const selected = new Map()
-  for (const [object, meta] of parser.associations) {
-    if (meta.nodes === undefined) continue
-    for (const [name, { nodes }] of Object.entries(bindings)) {
-      if (nodes.includes(meta.nodes))
-        object.traverse((child) => {
-          if (child.isMesh) selected.set(child, name)
-        })
-    }
-  }
+  const selected = selectMeshes(parser, bindings)
   const bytes = await parser.getDependency('bufferView', ringAudio.bufferView)
   return { selected, sound: new Blob([bytes], { type: ringAudio.mimeType }) }
 }
@@ -137,53 +129,10 @@ export function attachRig({
   }
   reset()
 
-  // Ignore orbit gestures. Raycast only on a short single-pointer tap, and stop
-  // at the front visible surface so a wall cannot trigger a hidden door.
-  const ray = new Raycaster(),
-    point = new Vector2(),
-    canvas = renderer.domElement
-  let down = null
-  canvas.addEventListener(
-    'pointerdown',
-    (e) => {
-      down = e.isPrimary && e.button === 0 ? e : null
-    },
-    { signal },
-  )
-  canvas.addEventListener(
-    'pointercancel',
-    () => {
-      down = null
-    },
-    { signal },
-  )
-  canvas.addEventListener(
-    'pointermove',
-    (e) => {
-      if (down && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 5) down = null
-    },
-    { signal },
-  )
-  canvas.addEventListener(
-    'pointerup',
-    (e) => {
-      if (!down || e.pointerId !== down.pointerId) return
-      down = null
-      const rect = canvas.getBoundingClientRect()
-      point.set(
-        (2 * (e.clientX - rect.left)) / rect.width - 1,
-        1 - (2 * (e.clientY - rect.top)) / rect.height,
-      )
-      camera.updateMatrixWorld()
-      ray.setFromCamera(point, camera)
-      const hit = ray.intersectObject(object, true).find((h) => h.object.matrixWorld.determinant() !== 0)
-      const action = assets.selected.get(hit?.object)
-      if (!action) return
-      if (action === 'bell') ring()
-      else change(action, !state[action])
-    },
-    { signal },
-  )
+  bindTaps({ object, assets, renderer, camera, signal }, (action) => {
+    if (action === 'bell') ring()
+    else change(action, !state[action])
+  })
   return {
     advance(dt) {
       const ringing = state.bell !== null
