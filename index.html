@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Models · MTSK Studio</title>
+    <meta
+      name="description"
+      content="Explore free 3D models by MTSK Studio. Inspect every angle and download GLB files for any project."
+    />
+    <meta property="og:title" content="3D Models by MTSK Studio" />
+    <meta
+      property="og:description"
+      content="Interactive 360° previews and free GLB downloads for personal and commercial use."
+    />
+    <meta
+      property="og:image"
+      content="https://mtsk-studio.github.io/3D-Models/previews/ramen-shop.webp"
+    />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell nav">
+        <a class="brand" href="./"><img width="36" height="38" src="./mark.svg" alt="" />3D Models</a>
+        <nav>
+          <button type="button" id="about-open">About</button>
+          <a class="git" href="https://github.com/mtsk-studio/3D-Models" target="_blank" rel="noopener">
+            <svg width="19" height="19" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+            GitHub <i data-icon="ArrowUpRight"></i
+          ></a>
+        </nav>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="intro">
+        <div>
+          <h1>Model library</h1>
+          <p>Created with AI by <strong>MTSK Studio</strong>. Free for any use.</p>
+        </div>
+        <label class="search"
+          ><i data-icon="Search"></i>
+          <input
+            id="search"
+            type="search"
+            placeholder="Search models..."
+            aria-label="Search models"
+            autocomplete="off"
+            aria-keyshortcuts="/"
+          />
+          <kbd>/</kbd>
+        </label>
+      </div>
+      <section aria-label="Model catalog">
+        <div class="filters">
+          <div id="categories" role="group" aria-label="Filter by category"></div>
+          <div class="display">
+            <label class="sort"
+              ><i data-icon="ArrowDownWideNarrow"></i> <span id="sort-label">Newest first</span
+              ><i data-icon="ChevronDown"></i>
+              <select id="sort" aria-label="Sort models">
+                <option value="new">Newest first</option>
+                <option value="name">Name A–Z</option>
+                <option value="size">Smallest file</option>
+                <option value="tris">Fewest triangles</option>
+              </select>
+            </label>
+            <div class="views" role="group" aria-label="Layout">
+              <button
+                type="button"
+                data-layout="grid"
+                title="Grid view"
+                aria-label="Grid view"
+                aria-pressed="true"
+              >
+                <i data-icon="LayoutGrid"></i>
+              </button>
+              <button
+                type="button"
+                data-layout="list"
+                title="List view"
+                aria-label="List view"
+                aria-pressed="false"
+              >
+                <i data-icon="List"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p id="result-count" class="sr" role="status"></p>
+        <div id="gallery"></div>
+        <div id="empty" hidden>
+          <i data-icon="SearchX"></i>
+          <h2>No models found</h2>
+          <p>Try another name or category.</p>
+          <button id="clear">Clear filters</button>
+        </div>
+        <noscript
+          >Enable JavaScript to browse the library or
+          <a href="https://github.com/mtsk-studio/3D-Models#3d-models">download from GitHub</a
+          >.</noscript
+        >
+      </section>
+    </main>
+    <footer class="shell"><span>MTSK Studio</span><button id="usage">Usage</button></footer>
+    <dialog id="about" aria-labelledby="about-heading">
+      <button class="icon close" aria-label="Close about"><i data-icon="X"></i></button>
+      <img width="44" height="46" src="./mark.svg" alt="" />
+      <h2 id="about-heading">About 3D Models</h2>
+      <p>
+        MTSK Studio created these 3D models with AI. Open a preview to explore the model from any angle,
+        inspect its geometry or download the GLB.
+      </p>
+      <h3>Usage</h3>
+      <p>
+        Use, modify, share or sell these models for free, for any purpose. No credit or permission is
+        required.
+      </p>
+    </dialog>
+    <dialog id="model" aria-labelledby="model-title">
+      <div class="viewer">
+        <div class="stage">
+          <div id="viewport"></div>
+          <div id="placeholder"><img alt="" /><span role="status"></span></div>
+          <button class="icon" id="expand" title="Expand viewer" aria-label="Expand viewer">
+            <i data-icon="Maximize"></i>
+          </button>
+          <div id="controls" role="group" aria-label="3D viewer controls">
+            <button id="rotate" aria-label="Auto rotate" title="Auto rotate" aria-pressed="false">
+              <i data-icon="Play"></i>
+            </button>
+            <button id="wire" aria-label="Wireframe" title="Wireframe" aria-pressed="false">
+              <i data-icon="Box"></i>
+            </button>
+            <span></span>
+            <button id="out" aria-label="Zoom out" title="Zoom out"><i data-icon="Minus"></i></button>
+            <button id="in" aria-label="Zoom in" title="Zoom in"><i data-icon="Plus"></i></button>
+            <button id="reset" aria-label="Reset view" title="Reset view">
+              <i data-icon="RotateCcw"></i>
+            </button>
+          </div>
+          <p id="tip">
+            <span>Drag to orbit · Scroll to zoom · Right-drag to pan</span
+            ><span>Drag to orbit · Pinch to zoom · Two fingers to pan</span>
+          </p>
+        </div>
+        <div class="details">
+          <div class="pager">
+            <button class="icon" id="prev" aria-label="Previous model">
+              <i data-icon="ChevronLeft"></i></button
+            ><span id="index"></span
+            ><button class="icon" id="next" aria-label="Next model">
+              <i data-icon="ChevronRight"></i>
+            </button>
+          </div>
+          <div class="info">
+            <div id="category"></div>
+            <h2 id="model-title" aria-live="polite"></h2>
+            <p id="desc"></p>
+            <dl id="stats"></dl>
+            <div class="actions">
+              <a id="download" class="primary" download><i data-icon="Download"></i>Download GLB</a>
+              <button class="icon" id="copy" title="Copy model link" aria-label="Copy model link">
+                <i data-icon="Link2"></i>
+              </button>
+            </div>
+            <div id="copy-state" role="status"></div>
+          </div>
+        </div>
+        <button class="icon close" title="Close viewer" aria-label="Close viewer" autofocus>
+          <i data-icon="X"></i>
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>

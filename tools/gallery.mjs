@@ -1,0 +1,195 @@
+import { mkdir, readFile, writeFile, copyFile, readdir, unlink, appendFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { discover, inspect, describe, metadata, digest } from './catalog.mjs'
+import { readModel } from './read-model.mjs'
+import { measure } from '../src/metrics.js'
+import { startRenderer } from './browser.mjs'
+
+const catalog = JSON.parse(await readFile('tools/featured.json', 'utf8'))
+const fingerprint = digest(
+  (
+    await Promise.all(
+      [
+        'tools/thumbnail.js',
+        'tools/browser.mjs',
+        'src/viewer.js',
+        'src/shadow.js',
+        'src/decoders.js',
+        'src/metrics.js',
+        'package-lock.json',
+      ].map((file) => readFile(file, 'utf8')),
+    )
+  ).join('\n'),
+)
+function previewOK(image) {
+  return (
+    image?.length > 100 &&
+    image.toString('ascii', 0, 4) === 'RIFF' &&
+    image.toString('ascii', 8, 12) === 'WEBP' &&
+    image.readUInt32LE(4) + 8 === image.length
+  )
+}
+async function optional(file) {
+  try {
+    return await readFile(file)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+}
+async function loadCached(path) {
+  const [preview, data] = await Promise.all([optional(path + '.webp'), optional(path + '.json')])
+  if (!previewOK(preview) || !data) return
+  try {
+    const { stats, checksum } = JSON.parse(data)
+    if (
+      checksum === digest(preview) &&
+      stats?.vertices > 0 &&
+      Number.isFinite(stats.triangles) &&
+      stats.dimensions?.length === 3 &&
+      stats.dimensions.every(Number.isFinite)
+    )
+      return { stats, preview }
+  } catch {} // Regenerate incomplete caches after a cancelled build.
+}
+async function assets(output) {
+  for (const path of ['previews', 'glb']) await mkdir(join(output, path), { recursive: true })
+  for (const file of ['mark.svg', 'THIRD-PARTY-NOTICES.txt'])
+    await copyFile(join('public', file), join(output, file))
+}
+const safe = (value) =>
+  String(value)
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .replaceAll('::', '∶∶')
+    .slice(0, 300)
+export async function generate({
+  root = resolve(process.env.MODEL_ROOT || '../library'),
+  out = resolve('.gallery'),
+  cache = resolve('.preview-cache'),
+  editorial = catalog,
+  summary = process.env.GITHUB_STEP_SUMMARY,
+} = {}) {
+  const output = join(out, 'public')
+  const files = await discover(root, editorial)
+  const rows = [],
+    rejected = [],
+    report = []
+  await assets(output)
+  await mkdir(cache, { recursive: true })
+  let renderer
+  function reject(file, error) {
+    const reason = safe(error.message)
+    const path = safe(file.path)
+    rejected.push({ path, reason })
+    console.warn('Skipped ' + path + ' — ' + reason)
+    if (summary && process.env.GITHUB_ACTIONS)
+      console.warn('::warning::' + (path + ' — ' + reason).replaceAll('%', '%25'))
+  }
+  try {
+    for (const file of files) {
+      const bytes = await readFile(join(root, file.path))
+      let parsed
+      try {
+        parsed = await inspect(bytes)
+      } catch (error) {
+        reject(file, error)
+        continue
+      }
+      const { json, warnings } = parsed
+      const hash = digest(bytes)
+      const artwork =
+        file.curated?.hash === hash ? await optional(join('public/previews', file.id + '.webp')) : null
+      const row = metadata(file, json, hash)
+      // An upload to a hand-authored path can keep its identity but must not
+      // inherit obsolete technical data, an old preview, or a stale description.
+      if (file.curated && file.curated.hash !== hash) {
+        const auto = metadata({ ...file, curated: null }, json, hash)
+        row.description = auto.description
+      }
+      const key = digest(JSON.stringify([fingerprint, hash, row.background, row.view]))
+      const path = join(cache, key)
+      let result, status
+      if (previewOK(artwork)) {
+        const scene = await readModel(bytes)
+        result = { stats: measure(scene), preview: artwork }
+        status = 'studio'
+      } else if ((result = await loadCached(path))) {
+        status = 'cached'
+      } else {
+        renderer ??= await startRenderer()
+        try {
+          result = await renderer.render(bytes, row)
+          if (!previewOK(result.preview)) throw Error('No WebP generated')
+        } catch (error) {
+          if (
+            /WebGL 2 unavailable|capture is not a function|browser has been closed/i.test(error.message)
+          )
+            throw error
+          reject(file, error)
+          continue
+        }
+        await writeFile(path + '.webp', result.preview)
+        await writeFile(
+          path + '.json',
+          JSON.stringify({ stats: result.stats, checksum: digest(result.preview) }),
+        )
+        status = 'rendered'
+      }
+      Object.assign(row, result.stats, { bytes: bytes.length })
+      row.description ||= describe(row)
+      await writeFile(join(output, 'glb', file.id + '.glb'), bytes)
+      await writeFile(join(output, 'previews', file.id + '.webp'), result.preview)
+      rows.push(row)
+      report.push({ id: file.id, status, warnings })
+      console.log(
+        'Model ' +
+          safe(file.path) +
+          ' → ' +
+          row.id +
+          ' (' +
+          status +
+          ', ' +
+          row.triangles +
+          ' triangles, ' +
+          warnings +
+          ' warnings)',
+      )
+    }
+  } finally {
+    await renderer?.close()
+  }
+  if (summary) {
+    const lines = [
+      '## Gallery build',
+      '',
+      rows.length + ' models ready · ' + rejected.length + ' skipped',
+      '',
+      ...report.map(
+        ({ id, status, warnings }) =>
+          '- ' + id + ' — ' + status + (warnings ? ' · ' + warnings + ' validation warnings' : ''),
+      ),
+      ...rejected.map(
+        ({ path, reason }) =>
+          '- Skipped ' + (path + ' — ' + reason).replace(/[^\p{L}\p{N} ./_-]/gu, ' '),
+      ),
+    ]
+    await appendFile(summary, lines.join('\n') + '\n')
+  }
+  if (files.length && !rows.length)
+    throw Error('No usable GLBs. The previous deployment will stay live.')
+  // Remove just the generated files that no longer occur in the source tree.
+  const valid = new Set(rows.map((m) => m.id))
+  for (const [dir, ext] of [
+    ['glb', '.glb'],
+    ['previews', '.webp'],
+  ]) {
+    for (const name of await readdir(join(output, dir))) {
+      if (name.endsWith(ext) && !valid.has(name.slice(0, -ext.length)))
+        await unlink(join(output, dir, name))
+    }
+  }
+  await writeFile(join(out, 'catalog.json'), JSON.stringify(rows, null, 2) + '\n')
+  await copyFile(join(out, 'catalog.json'), join(output, 'catalog.json'))
+  return { rows, rejected, report }
+}
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await generate()

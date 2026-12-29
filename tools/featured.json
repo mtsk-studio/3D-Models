@@ -1,0 +1,98 @@
+[
+  {
+    "id": "ramen-shop",
+    "name": "Ramen Shop",
+    "category": "Architecture",
+    "background": "#ffe0bd",
+    "view": [
+      -24,
+      14
+    ],
+    "description": "Three diners sit at a timber counter beneath a tiled roof. Paper lanterns flank the open kitchen, with a bowl and chopsticks at each place.",
+    "hash": "67b57990f46732bf20c313dccece0cca00c5c9373e7790ef4e49cf6aa37dd9ed"
+  },
+  {
+    "id": "saint-aurelia",
+    "name": "Saint Aurelia",
+    "category": "Architecture",
+    "background": "#cce9e0",
+    "view": [
+      -45,
+      17
+    ],
+    "description": "A Gothic cathedral with twin towers, a slate roof and a limestone façade. Follow the flying buttresses around the nave to the curved apse.",
+    "hash": "6fb62f6959c2b435177fd289548e0e18f44de6d0a8389da62dc6bcae2abded08"
+  },
+  {
+    "id": "pocket-terminal",
+    "name": "Retro Computer",
+    "category": "Electronics",
+    "background": "#deddf6",
+    "view": [
+      30,
+      19
+    ],
+    "description": "A compact cream desktop with a smiling phosphor display, a curved mouse cable and a full set of sculpted keys. The monitor, keyboard and mouse are separate groups.",
+    "hash": "85c42a74c015a516d3ab368becb94fac3ced8e54b67ac24dc3021c1c2d20d483"
+  },
+  {
+    "id": "arc-lamp",
+    "name": "Angle Lamp",
+    "category": "Lighting",
+    "background": "#ffe3c2",
+    "view": [
+      18,
+      12
+    ],
+    "description": "A tangerine task light with a spun metal shade, twin support arms and a pair of exposed springs. Pivot the arm groups in a scene editor to change its pose.",
+    "hash": "e83a0dd042d80857e9eabd9ba005bbe246a8873dbda8621faf84a80978ab9e83"
+  },
+  {
+    "id": "instant-camera",
+    "name": "Instant Camera",
+    "category": "Electronics",
+    "background": "#cce9e0",
+    "view": [
+      -31,
+      20
+    ],
+    "description": "A two-tone instant camera with a ribbed lens barrel, a coral shutter button and a striped film door. The lens and shell use separate materials for easy recoloring.",
+    "hash": "17b18edeeffc8fcd9f0f81d618be7f01324eb2ba4ede1132f53bda41bac4999c"
+  },
+  {
+    "id": "lounge-chair",
+    "name": "Lounge Chair",
+    "category": "Furniture",
+    "background": "#d8e6fa",
+    "view": [
+      32,
+      21
+    ],
+    "description": "A low lounge chair with rounded blue upholstery, piped seams and a bent tubular steel frame. The cushions and frame can be edited separately.",
+    "hash": "da22cdb68154722936ed930af1151a8825f0439e077523e6520dea45b5b84495"
+  },
+  {
+    "id": "handheld",
+    "name": "Pocket Console",
+    "category": "Electronics",
+    "background": "#f8dce0",
+    "view": [
+      -26,
+      22
+    ],
+    "description": "A pocket-sized game system with a yellow shell, a pixel landscape and a cross-shaped control pad. Every screen detail is geometry, so the scene needs no texture files.",
+    "hash": "cf6f3d03fc33d04e453d8e2db7c2de6187a1d6562a1879963bd7147ed23f591d"
+  },
+  {
+    "id": "mushroom-light",
+    "name": "Mushroom Light",
+    "category": "Lighting",
+    "background": "#e6ebcb",
+    "view": [
+      26,
+      9
+    ],
+    "description": "A small, cherry-red table lamp with a domed shade and a warm diffuser. A power cord leads to an inline switch. Add a point light under the shade to illuminate your scene.",
+    "hash": "0d6008f1dce8d72a4fe9856e5675224f753e51aa0845f68f7df9e11e86412886"
+  }
+]

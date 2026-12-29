@@ -1,0 +1,365 @@
+import catalog from '../.gallery/catalog.json'
+import {
+  createElement,
+  ArrowUpRight,
+  ArrowDownWideNarrow,
+  Armchair,
+  Box,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Layers,
+  LampDesk,
+  LayoutGrid,
+  Link2,
+  List,
+  Maximize,
+  Minimize,
+  Minus,
+  Monitor,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Search,
+  SearchX,
+  X,
+} from 'lucide'
+
+const icons = {
+  ArrowUpRight,
+  ArrowDownWideNarrow,
+  Armchair,
+  Box,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Layers,
+  LampDesk,
+  LayoutGrid,
+  Link2,
+  List,
+  Maximize,
+  Minimize,
+  Minus,
+  Monitor,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Search,
+  SearchX,
+  X,
+}
+const icon = (name, size = 18) =>
+  createElement(icons[name], { width: size, height: size, 'aria-hidden': 'true', 'stroke-width': 1.85 })
+const $ = (s) => document.querySelector(s)
+
+const all = (s) => [...document.querySelectorAll(s)]
+all('[data-icon]').forEach((i) => i.replaceWith(icon(i.dataset.icon)))
+
+const file = (m) => './glb/' + m.id + '.glb?v=' + m.version
+const image = (m) => './previews/' + m.id + '.webp?v=' + m.version
+const bytes = (m) =>
+  m.bytes < 1e6 ? Math.round(m.bytes / 1000) + ' KB' : (m.bytes / 1e6).toFixed(2) + ' MB'
+const count = (v) => v.toLocaleString('en-US')
+const gallery = $('#gallery'),
+  model = $('#model'),
+  about = $('#about'),
+  search = $('#search'),
+  sort = $('#sort')
+let category = 'All models',
+  results = [],
+  sequence = [],
+  current,
+  session,
+  revision = 0,
+  timer
+const categories = [category, ...new Set(catalog.map((m) => m.category).sort())]
+const symbols = {
+  'All models': 'Layers',
+  Electronics: 'Monitor',
+  Furniture: 'Armchair',
+  Lighting: 'LampDesk',
+}
+for (const name of categories) {
+  const btn = document.createElement('button')
+  btn.append(icon(Object.hasOwn(symbols, name) ? symbols[name] : 'Box', 17), name)
+  btn.dataset.name = name
+  btn.onclick = () => {
+    category = name
+    render()
+  }
+  $('#categories').append(btn)
+}
+function card(m, i) {
+  const article = document.createElement('article')
+  const open = document.createElement('a')
+  open.className = 'card'
+  open.href = '#/' + m.id
+  open.setAttribute('aria-label', 'View ' + m.name + ' in 3D')
+  const thumb = document.createElement('div')
+  thumb.className = 'thumb'
+  thumb.style.backgroundColor = m.background
+  const img = new Image()
+  img.alt = ''
+  img.loading = i < 3 ? 'eager' : 'lazy'
+  img.src = image(m)
+  const badge = document.createElement('span')
+  badge.className = 'orbit'
+  badge.innerHTML =
+    '<svg width="19" height="16" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 13C18 12.5 21 10.9 21 8.6 21 6 16.5 4 11 4S1 6 1 8.6C1 11 4.4 12.8 10 13"/><path d="m7 10 3.1 3L7 16"/></svg>360°'
+  thumb.append(img, badge)
+  const caption = document.createElement('div')
+  caption.className = 'caption'
+  const title = document.createElement('h2')
+  title.textContent = m.name
+  const meta = document.createElement('p')
+  for (const label of [m.category, 'GLB', bytes(m)]) {
+    const part = document.createElement('span')
+    part.textContent = label
+    meta.append(part)
+  }
+  caption.append(title, meta)
+  open.append(thumb, caption)
+  open.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    sequence = results
+    history.pushState({ gallery: true }, '', open.href)
+    route()
+  })
+  const download = document.createElement('a')
+  download.className = 'icon save'
+  download.href = file(m)
+  download.download = m.filename
+  download.title = 'Download ' + m.name + ' (.glb)'
+  download.setAttribute('aria-label', download.title)
+  download.append(icon('Download', 19))
+  article.append(open, download)
+  return article
+}
+function render() {
+  const q = search.value.trim().toLowerCase().split(/\s+/)
+  results = catalog.filter(
+    (m) =>
+      (category === categories[0] || m.category === category) &&
+      q.every((t) =>
+        (m.name + ' ' + m.category + ' ' + m.description + ' ' + m.filename + ' GLB')
+          .toLowerCase()
+          .includes(t),
+      ),
+  )
+  const fn = {
+    name: (a, b) => a.name.localeCompare(b.name),
+    size: (a, b) => a.bytes - b.bytes,
+    tris: (a, b) => a.triangles - b.triangles,
+  }[sort.value]
+  if (fn) results.sort(fn)
+  $('#sort-label').textContent = sort.selectedOptions[0].textContent
+  all('#categories button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.name === category))
+  $('#empty').hidden = !!results.length
+  $('#result-count').textContent = results.length + ' models found'
+  gallery.replaceChildren(...results.map(card))
+}
+$('#clear').onclick = () => {
+  category = categories[0]
+  search.value = ''
+  render()
+  search.focus()
+}
+search.oninput = render
+sort.onchange = render
+all('[data-layout]').forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      gallery.classList.toggle('list', btn.dataset.layout === 'list')
+      all('[data-layout]').forEach((b) => b.setAttribute('aria-pressed', b === btn))
+    }),
+)
+$('#about-open').onclick = $('#usage').onclick = () => about.showModal()
+$('#about .close').onclick = () => about.close()
+function expand(active) {
+  model.classList.toggle('expanded', active)
+  const btn = $('#expand')
+  btn.title = active ? 'Exit expanded view' : 'Expand viewer'
+  btn.setAttribute('aria-label', btn.title)
+  btn.replaceChildren(icon(active ? 'Minimize' : 'Maximize'))
+}
+$('#expand').onclick = () => expand(!model.classList.contains('expanded'))
+function closeModel() {
+  if (model.classList.contains('expanded')) {
+    expand(false)
+    return
+  }
+  if (history.state?.gallery) history.back()
+  else {
+    history.replaceState(null, '', location.pathname + location.search)
+    route()
+  }
+}
+$('#model .close').onclick = closeModel
+model.oncancel = (e) => {
+  e.preventDefault()
+  closeModel()
+}
+for (const dialog of [about, model]) {
+  dialog.onclick = (e) => {
+    if (e.target !== dialog) return
+    const r = dialog.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+      dialog === about ? about.close() : closeModel()
+  }
+}
+function step(dir) {
+  const next = sequence[(sequence.indexOf(current) + dir + sequence.length) % sequence.length]
+  history.replaceState(history.state, '', '#/' + next.id)
+  route()
+}
+$('#next').onclick = () => step(1)
+$('#prev').onclick = () => step(-1)
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || about.open) return
+  if (!model.open && e.key === '/' && document.activeElement !== search) {
+    e.preventDefault()
+    search.focus()
+  }
+  if (
+    model.open &&
+    document.activeElement.tagName !== 'CANVAS' &&
+    ['ArrowLeft', 'ArrowRight'].includes(e.key)
+  )
+    step(e.key === 'ArrowLeft' ? -1 : 1)
+})
+function setRotation(active) {
+  $('#rotate').setAttribute('aria-pressed', active)
+  $('#rotate').replaceChildren(icon(active ? 'Pause' : 'Play'))
+  session?.spin(active)
+}
+$('#rotate').onclick = () => setRotation($('#rotate').getAttribute('aria-pressed') !== 'true')
+$('#wire').onclick = () => {
+  const on = $('#wire').getAttribute('aria-pressed') !== 'true'
+  $('#wire').setAttribute('aria-pressed', on)
+  session?.wireframe(on)
+}
+$('#in').onclick = () => session?.zoom(0.81)
+$('#out').onclick = () => session?.zoom(1.24)
+$('#reset').onclick = () => {
+  setRotation(false)
+  session?.reset()
+}
+$('#copy').onclick = async () => {
+  const url = location.href
+  try {
+    await navigator.clipboard.writeText(url)
+    if (url !== location.href) return
+    $('#copy').replaceChildren(icon('Check'))
+    $('#copy-state').textContent = 'Link copied'
+  } catch {
+    $('#copy-state').textContent = url
+  }
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    $('#copy').replaceChildren(icon('Link2'))
+    $('#copy-state').textContent = ''
+  }, 3500)
+}
+function details(m) {
+  $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
+  $('#prev').disabled = $('#next').disabled = sequence.length <= 1
+  $('#category').replaceChildren(
+    icon(Object.hasOwn(symbols, m.category) ? symbols[m.category] : 'Box', 16),
+    m.category,
+  )
+  $('#model-title').textContent = m.name
+  $('#desc').textContent = m.description
+  $('#stats').replaceChildren()
+  for (const [name, value] of [
+    ['Format', 'GLB · ' + bytes(m)],
+    ['Triangles', count(m.triangles)],
+    ['Vertices', count(m.vertices)],
+    ['Meshes', count(m.meshes)],
+    ['Materials', count(m.materials)],
+    ['Textures', count(m.textures)],
+    ['Animations', count(m.animations)],
+    ...(m.skins ? [['Skins', count(m.skins)]] : []),
+    ...(m.compression.length ? [['Compression', m.compression.join(', ')]] : []),
+    [
+      'Size (W × H × D)',
+      Math.max(...m.dimensions) >= 2000
+        ? m.dimensions.map((mm) => Number((mm / 1000).toFixed(2))).join(' × ') + ' m'
+        : m.dimensions.map((mm) => Number((mm / 10).toFixed(mm < 10 ? 4 : 1))).join(' × ') + ' cm',
+    ],
+    ...(m.author ? [['Author', m.author]] : []),
+    ...(m.copyright ? [['Copyright', m.copyright]] : []),
+
+    ['Usage', 'Free for any use'],
+  ]) {
+    const key = document.createElement('dt'),
+      val = document.createElement('dd')
+    key.textContent = name
+    val.textContent = value
+    $('#stats').append(key, val)
+  }
+  $('#download').href = file(m)
+  $('#download').download = m.filename
+  $('#copy-state').textContent = ''
+  $('#copy').replaceChildren(icon('Link2'))
+  $('.stage').style.setProperty('--tint', m.background)
+  $('#placeholder img').src = image(m)
+  $('#placeholder span').textContent = 'Loading 3D view · ' + bytes(m)
+  $('#placeholder').hidden = false
+  $('#controls').hidden = $('#tip').hidden = true
+  $('#wire').setAttribute('aria-pressed', 'false')
+  setRotation(false)
+}
+async function route() {
+  const m = catalog.find((it) => '#/' + it.id === location.hash)
+  if (m === current) return
+  const token = ++revision
+  session?.dispose()
+  session = null
+  clearTimeout(timer)
+  current = m
+  document.title = m ? m.name + ' · 3D Models' : '3D Models · MTSK Studio'
+  if (!m) {
+    model.close()
+    expand(false)
+    return
+  }
+  if (!sequence.includes(m)) sequence = catalog
+  details(m)
+  if (!model.open) model.showModal()
+  model.scrollTop = $('.details').scrollTop = 0
+  function fallback() {
+    if (revision !== token) return
+    $('#placeholder span').textContent = '3D view unavailable. The GLB download is still available.'
+    $('#placeholder').hidden = false
+    $('#controls').hidden = $('#tip').hidden = true
+  }
+  try {
+    const { mount } = await import('./viewer.js')
+    if (token !== revision) return
+    session = mount($('#viewport'), file(m), m.view, () => setRotation(false), fallback, {
+      compression: m.compression,
+    })
+    await session.ready
+    if (token !== revision) return
+    $('#placeholder').hidden = true
+    $('#controls').hidden = $('#tip').hidden = false
+  } catch (error) {
+    if (token !== revision) return
+    console.warn('Cannot display ' + file(m), error)
+    session?.dispose()
+    session = null
+    fallback()
+  }
+}
+window.addEventListener('hashchange', route)
+window.addEventListener('popstate', route)
+render()
+route()

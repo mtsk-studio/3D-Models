@@ -1,0 +1,111 @@
+import { binary } from './binary.mjs'
+import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { tmpdir } from 'node:os'
+import { resolve, join } from 'node:path'
+import { mkdtemp, mkdir, readFile, writeFile, unlink, readdir, rm } from 'node:fs/promises'
+import { generate } from './gallery.mjs'
+import { discover, metadata, inspect } from './catalog.mjs'
+
+function withMetadata(input, update) {
+  const end = 20 + input.readUInt32LE(12)
+  const json = JSON.parse(input.toString('utf8', 20, end))
+  update(json)
+  const content = Buffer.from(JSON.stringify(json))
+  const body = Buffer.concat([content, Buffer.alloc((4 - (content.length % 4)) % 4, 32)])
+  const result = Buffer.concat([input.subarray(0, 20), body, input.subarray(end)])
+  result.writeUInt32LE(result.length, 8)
+  result.writeUInt32LE(body.length, 12)
+  return result
+}
+test(
+  'Root uploads, duplicate names, embedded metadata, caching, edits and deletions',
+  { timeout: 180000 },
+  async (t) => {
+    const temp = await mkdtemp(join(tmpdir(), 'model-gallery-'))
+    t.after(async () => {
+      if (
+        resolve(temp).startsWith(
+          resolve(tmpdir()) + (process.platform === 'win32' ? '\\' : '/') + 'model-gallery-',
+        )
+      )
+        await rm(temp, { recursive: true, force: true })
+    })
+    const root = join(temp, 'input'),
+      out = join(temp, 'output')
+    const build = () => generate({ root, out, cache: join(temp, 'cache'), editorial: [], summary: null })
+    await mkdir(join(root, 'Living Room'), { recursive: true })
+    const first = join(root, 'Reading Light.GLB')
+    const second = join(root, 'Living Room', 'Reading Light.glb')
+    const broken = join(root, 'invalid.glb')
+    const lamp = await binary(
+      new Mesh(new BoxGeometry(0.3, 0.24, 0.2), new MeshStandardMaterial({ color: 0xe12823 })),
+    )
+    const annotated = withMetadata(lamp, (json) => {
+      json.asset.extras = {
+        title: 'Ruby Lamp',
+        author: 'Example Studio',
+        description: 'A dimmable bedside light.',
+      }
+    })
+    const external = withMetadata(lamp, (json) => {
+      json.images = [{ uri: 'file:///sample.png' }]
+    })
+    await assert.rejects(inspect(external), /Embed all/)
+    await writeFile(first, lamp)
+    await writeFile(second, annotated)
+    await writeFile(broken, 'incomplete')
+    const files = await discover(root, [])
+    const ids = files.map((f) => f.id)
+    assert.equal(new Set(ids).size, 3)
+    assert.equal(
+      metadata(
+        files.find((f) => f.path === 'Reading Light.GLB'),
+        { asset: {} },
+        '123',
+      ).category,
+      'Other',
+    )
+    const a = await build()
+    assert.equal(a.rejected.length, 1)
+    assert.equal(a.rows.length, 2)
+    const basic = a.rows.find((m) => m.name === 'Reading Light')
+    const extra = a.rows.find((m) => m.name === 'Ruby Lamp')
+    assert.equal(extra.author, 'Example Studio')
+    assert.equal(extra.category, 'Living Room')
+    assert.equal(extra.description, 'A dimmable bedside light.')
+    assert.ok(
+      basic.triangles > 0 &&
+        basic.vertices > 0 &&
+        basic.materials > 0 &&
+        basic.dimensions.every((n) => n > 0),
+    )
+    const preview = (id) => join(out, 'public/previews', id + '.webp')
+    const download = (id) => join(out, 'public/glb', id + '.glb')
+    assert.ok((await readFile(preview(basic.id))).length > 1000)
+    assert.deepEqual(await readFile(download(extra.id)), annotated)
+    await unlink(broken)
+    const b = await build()
+    assert.ok(b.report.every((m) => m.status === 'cached'))
+    await unlink(second)
+    await writeFile(
+      first,
+      withMetadata(annotated, (json) => {
+        json.asset.extras.title = 'Updated Lamp'
+        json.nodes[json.scenes[0].nodes[0]].scale = [0.2, 0.2, 0.2]
+      }),
+    )
+    const c = await build()
+    assert.equal(c.rows.length, 1)
+    assert.equal(c.rows[0].id, basic.id)
+    assert.equal(c.rows[0].name, 'Updated Lamp')
+    assert.notEqual(c.rows[0].version, basic.version)
+    assert.notDeepEqual(c.rows[0].dimensions, basic.dimensions)
+    assert.equal(c.report[0].status, 'rendered')
+    assert.deepEqual(await readdir(join(out, 'public/glb')), [basic.id + '.glb'])
+    assert.deepEqual(await readdir(join(out, 'public/previews')), [basic.id + '.webp'])
+    await unlink(first)
+    assert.equal((await build()).rows.length, 0)
+  },
+)
