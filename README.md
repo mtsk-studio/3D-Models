@@ -6,6 +6,10 @@
 
 A collection of [free GLB models](public/glb/) by **MTSK Studio**. [Explore the full gallery in 3D →](https://mtsk-studio.github.io/3D-Models/)
 
+### [TITAN T30 Forklift](https://mtsk-studio.github.io/3D-Models/#/titan) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/titan.glb)
+
+Choose **Drive mode** to load and deliver a pallet from the driver's seat. Press **H** for controls. Open **Models** in the studio to download the forklift, individual assemblies, yard equipment, collision shapes and lower-detail versions.
+
 | [![Ramen Shop](https://mtsk-studio.github.io/3D-Models/previews/ramen-shop.webp?v=ea89251fe3b3c283)](https://mtsk-studio.github.io/3D-Models/#/ramen-shop) | [![Saint Aurelia](https://mtsk-studio.github.io/3D-Models/previews/saint-aurelia.webp)](https://mtsk-studio.github.io/3D-Models/#/saint-aurelia) |
 | :---: | :---: |
 | **Ramen Shop** · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/ramen-shop.glb) | **Saint Aurelia** · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/saint-aurelia.glb) |
