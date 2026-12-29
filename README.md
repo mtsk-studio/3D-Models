@@ -1,5 +1,12 @@
 # 3D Models
 
+<a href="https://github.com/mtsk-studio">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/3d-models-cover-v1.png">
+  <img src="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/3d-models-cover-v1.webp" width="100%" alt="08 / MTSK Studio — 3D Models. PIP-01 waves between a retro computer and an instant camera. Free GLB models for personal and commercial use.">
+</picture>
+</a>
+
 A collection of [free GLB models](public/glb/) by **MTSK Studio**. [Explore the full gallery in 3D →](https://mtsk-studio.github.io/3D-Models/)
 
 | [![Ramen Shop](https://mtsk-studio.github.io/3D-Models/previews/ramen-shop.webp?v=ea89251fe3b3c283)](https://mtsk-studio.github.io/3D-Models/#/ramen-shop) | [![Saint Aurelia](https://mtsk-studio.github.io/3D-Models/previews/saint-aurelia.webp)](https://mtsk-studio.github.io/3D-Models/#/saint-aurelia) |
