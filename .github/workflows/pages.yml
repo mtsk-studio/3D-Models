@@ -6,12 +6,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      test_captions:
+        description: Test automatic descriptions on the two newest previews without replacing their gallery text
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: model-library-${{ github.ref }}
+  group: model-library-${{ github.ref }}-${{ inputs.test_captions && 'test' || 'publish' }}
   cancel-in-progress: true
 
 jobs:
@@ -59,12 +64,16 @@ jobs:
         run: npm run build
         env:
           MODEL_ROOT: ../library
+          GALLERY_VISION: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      - name: Check vision suggestions and repeat imports
+        if: inputs.test_captions && github.ref == 'refs/heads/main'
+        run: node tools/check-captions.mjs
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.test_captions
         with:
           path: site/dist
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.test_captions
     needs: build
     runs-on: ubuntu-latest
     permissions:
