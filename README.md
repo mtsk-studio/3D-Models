@@ -2,7 +2,7 @@
 
 A collection of [free GLB models](public/glb/) by **MTSK Studio**. [Explore the full gallery in 3D →](https://mtsk-studio.github.io/3D-Models/)
 
-| [![Ramen Shop](https://mtsk-studio.github.io/3D-Models/previews/ramen-shop.webp)](https://mtsk-studio.github.io/3D-Models/#/ramen-shop) | [![Saint Aurelia](https://mtsk-studio.github.io/3D-Models/previews/saint-aurelia.webp)](https://mtsk-studio.github.io/3D-Models/#/saint-aurelia) |
+| [![Ramen Shop](https://mtsk-studio.github.io/3D-Models/previews/ramen-shop.webp?v=ea89251fe3b3c283)](https://mtsk-studio.github.io/3D-Models/#/ramen-shop) | [![Saint Aurelia](https://mtsk-studio.github.io/3D-Models/previews/saint-aurelia.webp)](https://mtsk-studio.github.io/3D-Models/#/saint-aurelia) |
 | :---: | :---: |
 | **Ramen Shop** · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/ramen-shop.glb) | **Saint Aurelia** · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/saint-aurelia.glb) |
 
