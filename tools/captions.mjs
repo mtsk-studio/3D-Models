@@ -7,7 +7,7 @@ import { startVision } from './vision.mjs'
 // than the labels of its components (a building can contain chairs and lamps).
 const subjects = {
   Architecture:
-    /\b(house|building|cabin|temple|shop|ramen counter|restaurant|cafe|cathedral|tower|bridge|castle|skyscraper|storefront|pagoda|windmill|barn|roof|facade)\b/i,
+    /\b(house|building|cabin|temple|shop|ramen counter|restaurant|cafe|cathedral|nave|basilica|church|tower|bridge|castle|skyscraper|storefront|pagoda|windmill|barn|roof|facade)\b/i,
   Aviation:
     /\b(airplane|aeroplane|aircraft|plane|jet|helicopter|airliner|biplane|drone|fuselage|cockpit)\b/i,
   Lighting: /\b(lamp|light|chandelier|lantern|sconce|lampshade|pendant light)\b/i,
@@ -55,7 +55,7 @@ function labels(items) {
       !/^(mesh|material|scene|group|object|default|node|auxscene|untitled|geometry)$/i.test(name)
     )
       names.add(name)
-    if (names.size === 12) break
+    if (names.size === 80) break
   }
   return [...names]
 }
@@ -64,30 +64,20 @@ function categoryOf(text) {
 }
 function fallback(row, hints) {
   const category = categoryOf(hints.title) || hints.parts.map(categoryOf).find(Boolean) || 'Props'
-  const elements = hints.parts
-    .filter(
-      (p) =>
-        !hints.title.toLowerCase().includes(p.toLowerCase()) &&
-        /^[\p{L}][\p{L} ]{2,23}$/u.test(p) &&
-        p.split(' ').length <= 3,
-    )
-    .slice(0, 3)
-  const features = elements.length ? ' with ' + list.format(elements.map((e) => e.toLowerCase())) : ''
+  // Mention recognizable parts only, never raw internal labels or arbitrary instructions.
+  const terms =
+    /\b(fuselage|engine|windshield|wingtip|cockpit|propeller|roof|plinth|lantern|counter|stool|balcony|nave|tower|arch|spire|door|window|chimney|steering wheel|handlebar|saddle|headlight|mirror|keyboard|mouse|screen|viewfinder|flash|shutter|lens|power cord|switch|shade|seat|armrest|backrest|cushion|drawer|handle|lid|strap|pendant|helmet|visor|trunk|branch|tail|beak|shell|dial|pedestal|wheel|nozzle|button|antenna|speaker)\b/gi
+  const parts = new Set(hints.parts.join(' / ').toLowerCase().match(terms))
+  const elements = [...parts].filter((p) => !hints.title.toLowerCase().includes(p)).slice(0, 3)
+  const features = elements.length
+    ? ' It includes ' + list.format(elements.map((e) => (/^[aeiou]/.test(e) ? 'an ' : 'a ') + e)) + '.'
+    : ''
   const [w, h, d] = row.dimensions.map((mm) =>
     mm >= 1000 ? Number((mm / 1000).toFixed(2)) + ' m' : Number((mm / 10).toFixed(2)) + ' cm',
   )
   return {
     category,
-    description:
-      row.name +
-      features +
-      '. The full scene measures ' +
-      w +
-      ' wide, ' +
-      h +
-      ' tall and ' +
-      d +
-      ' deep.',
+    description: row.name + ' measures ' + w + ' wide, ' + h + ' tall and ' + d + ' deep.' + features,
   }
 }
 

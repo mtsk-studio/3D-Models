@@ -97,7 +97,7 @@ test('Missing or invalid vision results are not cached and never block a valid m
     )
     assert.equal(source, 'fallback')
     assert.equal(row.category, 'Aviation')
-    assert.match(row.description, /fuselage and engine/)
+    assert.match(row.description, /a fuselage and an engine/)
     assert.doesNotMatch(row.description, /https|script/i)
     assert.deepEqual(await readdir(cache), [])
     await captions.close()
