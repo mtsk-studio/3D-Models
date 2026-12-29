@@ -62,13 +62,15 @@ function labels(items) {
 function categoryOf(text) {
   return categories.find((c) => subjects[c].test(text.replace(/-/g, ' ')))
 }
-function fallback(row, hints) {
-  const category = categoryOf(hints.title) || hints.parts.map(categoryOf).find(Boolean) || 'Props'
+function features(parts) {
   // Mention recognizable parts only, never raw internal labels or arbitrary instructions.
   const terms =
     /\b(fuselage|engine|windshield|wingtip|cockpit|propeller|roof|plinth|lantern|counter|stool|balcony|nave|tower|arch|spire|door|window|chimney|steering wheel|handlebar|saddle|headlight|mirror|keyboard|mouse|screen|viewfinder|flash|shutter|lens|power cord|switch|shade|seat|armrest|backrest|cushion|drawer|handle|lid|strap|pendant|helmet|visor|trunk|branch|tail|beak|shell|dial|pedestal|wheel|nozzle|button|antenna|speaker)\b/gi
-  const parts = new Set(hints.parts.join(' / ').toLowerCase().match(terms))
-  const elements = [...parts].filter((p) => !hints.title.toLowerCase().includes(p)).slice(0, 3)
+  return [...new Set(parts.join(' / ').toLowerCase().match(terms))].slice(0, 10)
+}
+function fallback(row, hints) {
+  const category = categoryOf(hints.title) || hints.parts.map(categoryOf).find(Boolean) || 'Props'
+  const elements = hints.features.filter((p) => !hints.title.toLowerCase().includes(p)).slice(0, 3)
   const features = elements.length
     ? ' It includes ' + list.format(elements.map((e) => (/^[aeiou]/.test(e) ? 'an ' : 'a ') + e)) + '.'
     : ''
@@ -81,7 +83,7 @@ function fallback(row, hints) {
   }
 }
 
-function validate(suggestion) {
+function validate(suggestion, hints) {
   const { category, description } = suggestion ?? {}
   if (!categories.includes(category) || typeof description !== 'string') return
   const text = description
@@ -109,6 +111,17 @@ function validate(suggestion) {
     )
   )
     return
+  // Reject unrelated subjects even if the model returned a valid category.
+  const expected = categoryOf(hints.title)
+  const subject = categoryOf(text.split(/[.,]/)[0])
+  if (
+    expected &&
+    subject &&
+    expected !== subject &&
+    !subjects[expected].test(text) &&
+    !hints.features.some((part) => text.toLowerCase().includes(part))
+  )
+    return
   return { category, description: text }
 }
 
@@ -122,12 +135,13 @@ export function createCaptioner({ cache, enabled, start = startVision }) {
         title: clean(row.name),
         parts: labels(json.nodes),
       }
-      const key = digest(JSON.stringify(['vision-v2', hash, hints.title]))
+      hints.features = features(hints.parts)
+      const key = digest(JSON.stringify(['vision-v3', hash, hints.title]))
       const path = join(cache, key + '.caption.json')
       let result,
         source = 'cached'
       try {
-        result = validate(JSON.parse(await readFile(path, 'utf8')))
+        result = validate(JSON.parse(await readFile(path, 'utf8')), hints)
       } catch (error) {
         if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
       }
@@ -135,7 +149,7 @@ export function createCaptioner({ cache, enabled, start = startVision }) {
         try {
           runtime ??= start(categories)
           const model = await runtime
-          result = validate(await model.suggest(preview, hints))
+          result = validate(await model.suggest(preview, hints), hints)
           if (!result) throw Error('Rejected unusable gallery text')
           source = 'vision'
           await writeFile(path, JSON.stringify(result))

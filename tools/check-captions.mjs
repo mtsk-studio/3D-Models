@@ -31,6 +31,18 @@ try {
   assert.equal(initial.rejected.length, 0)
   assert.ok(initial.rows.length > 0)
   assert.ok(initial.report.some((entry) => entry.caption === 'vision'))
+  // Check the subject as well as schema compliance on the known reference uploads.
+  const checks = {
+    cb31469af3a318ec: ['Architecture', /ramen|shop|stall|restaurant|counter|storefront|building/i],
+    bd04c323ab86df6f: ['Aviation', /jet|airplane|plane|aircraft|airliner/i],
+    da22cdb681547229: ['Furniture', /chair|seat|sofa/i],
+  }
+  for (const row of initial.rows) {
+    const check = checks[row.version]
+    if (!check) continue
+    assert.equal(row.category, check[0])
+    assert.match(row.description, check[1])
+  }
   for (const entry of initial.report) assert.ok(['vision', 'provided'].includes(entry.caption))
   const repeat = await run()
   assert.deepEqual(repeat.rows, initial.rows)

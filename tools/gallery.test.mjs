@@ -75,6 +75,10 @@ test('Missing or invalid vision results are not cached and never block a valid m
     async () => ({ category: 'All models', description: 'Invalid category.' }),
     async () => ({
       category: 'Aviation',
+      description: 'A red bicycle with a curved frame and cream tires.',
+    }),
+    async () => ({
+      category: 'Aviation',
       description: 'See <script> or visit https://example.org for more information.',
     }),
   ]) {
