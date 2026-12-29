@@ -4,9 +4,61 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
-import { mkdtemp, mkdir, readFile, writeFile, unlink, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, unlink, readdir, rm, rename } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { generate } from './gallery.mjs'
 import { discover, metadata, inspect } from './catalog.mjs'
+
+test('Moving existing GLBs preserves viewer links, curated metadata and newest-first order', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'model-move-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const git = (...args) => execFileSync('git', args, { cwd: root, windowsHide: true })
+  function commit(day) {
+    git('add', '.')
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.org',
+        'commit',
+        '--no-gpg-sign',
+        '-qm',
+        'Update library',
+      ],
+      {
+        cwd: root,
+        windowsHide: true,
+        env: { ...process.env, GIT_COMMITTER_DATE: '2025-01-0' + day + 'T00:00:00Z' },
+      },
+    )
+  }
+  git('init', '-q')
+  const editorial = [{ id: 'pocket-terminal', name: 'Retro Computer' }]
+  const folder = join(root, 'public', 'glb')
+  const original = join(root, 'pocket-terminal.glb')
+  await writeFile(original, 'first model')
+  commit(1)
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'New Jet.glb'), 'second model')
+  commit(2)
+  const before = await discover(root, editorial)
+  await rename(original, join(folder, 'pocket-terminal.glb'))
+  commit(3)
+  const after = await discover(root, editorial)
+  assert.deepEqual(
+    after.map(({ id, updated }) => [id, updated]),
+    before.map(({ id, updated }) => [id, updated]),
+  )
+  assert.match(after[0].id, /^new-jet-/)
+  assert.equal(after[1].id, 'pocket-terminal')
+  assert.equal(after[1].curated.name, 'Retro Computer')
+  await writeFile(original, 'namesake')
+  const namesakes = await discover(root, editorial)
+  assert.equal(new Set(namesakes.map((m) => m.id)).size, 3)
+  assert.equal(namesakes.find((m) => m.id === 'pocket-terminal').path, 'public/glb/pocket-terminal.glb')
+})
 
 function withMetadata(input, update) {
   const end = 20 + input.readUInt32LE(12)

@@ -70,27 +70,51 @@ export async function discover(root, editorial) {
     ])
       .split('\0')
       .filter(Boolean)
-    const history = git(root, ['log', '--format=commit:%ct', '--name-only', '-z', '--', ':(icase)*.glb'])
+    // A folder move should not promote older assets above genuine new uploads.
+    const history = git(root, [
+      'log',
+      '--reverse',
+      '--format=commit:%ct',
+      '--name-status',
+      '-z',
+      '--find-renames=100%',
+      '--',
+      ':(icase)*.glb',
+    ]).split('\0')
     let time
-    for (const part of history.split('\0')) {
-      const key = part.replace(/^\n/, '')
-      if (/^commit:\d+$/.test(key)) time = Number(key.slice(7))
-      else if (key && !tracked.has(key)) tracked.set(key, time)
+    for (let i = 0; i < history.length; i++) {
+      const status = history[i].trim()
+      if (!status) continue
+      if (status.startsWith('commit:')) {
+        time = Number(status.slice(7))
+        continue
+      }
+      const path = history[++i]
+      if (status === 'R100') {
+        tracked.set(history[++i], tracked.get(path) ?? time)
+        tracked.delete(path)
+      } else if (status === 'D') tracked.delete(path)
+      else tracked.set(path, time)
     }
   } catch {
     paths = await walk(root)
   }
   const files = []
-  for (const path of new Set(paths)) {
+  const unique = new Set(paths)
+  for (const path of unique) {
     if (path.split('/').some((name) => excluded.has(name))) continue
     const stat = await lstat(posix.join(root, path)).catch((e) => {
       if (e.code !== 'ENOENT') throw e
     })
     if (!stat?.isFile()) continue
-    const index = editorial.findIndex((entry) => path === entry.id + '.glb')
+    // The GLB directory owns the original gallery URLs. Root uploads remain supported.
+    const filename = posix.basename(path)
+    const primary = 'public/glb/' + filename
+    const inLibrary = path === primary || (path === filename && !unique.has(primary))
+    const index = inLibrary ? editorial.findIndex((entry) => filename === entry.id + '.glb') : -1
     const curated = editorial[index]
     const base = slug(stem(path))
-    const canonical = path === base + '.glb' && base.length > 0
+    const canonical = inLibrary && filename === base + '.glb' && base.length > 0
     // Preserve canonical paths. Qualify other files so a new namesake can never steal a URL.
     const id = curated?.id || (canonical ? base : (base || 'model') + '-' + digest(path).slice(0, 10))
     files.push({

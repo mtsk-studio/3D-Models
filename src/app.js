@@ -1,4 +1,3 @@
-import catalog from '../.gallery/catalog.json'
 import {
   createElement,
   ArrowUpRight,
@@ -72,29 +71,35 @@ const gallery = $('#gallery'),
   about = $('#about'),
   search = $('#search'),
   sort = $('#sort')
-let category = 'All models',
+const allModels = 'All models'
+let category = allModels,
   results = [],
   sequence = [],
   current,
   session,
   revision = 0,
   timer
-const categories = [category, ...new Set(catalog.map((m) => m.category).sort())]
+let catalog = JSON.parse($('#initial-catalog').textContent)
 const symbols = {
   'All models': 'Layers',
   Electronics: 'Monitor',
   Furniture: 'Armchair',
   Lighting: 'LampDesk',
 }
-for (const name of categories) {
-  const btn = document.createElement('button')
-  btn.append(icon(Object.hasOwn(symbols, name) ? symbols[name] : 'Box', 17), name)
-  btn.dataset.name = name
-  btn.onclick = () => {
-    category = name
-    render()
+function renderCategories() {
+  const categories = [allModels, ...new Set(catalog.map((m) => m.category).sort())]
+  if (!categories.includes(category)) category = allModels
+  $('#categories').replaceChildren()
+  for (const name of categories) {
+    const btn = document.createElement('button')
+    btn.append(icon(Object.hasOwn(symbols, name) ? symbols[name] : 'Box', 17), name)
+    btn.dataset.name = name
+    btn.onclick = () => {
+      category = name
+      render()
+    }
+    $('#categories').append(btn)
   }
-  $('#categories').append(btn)
 }
 function card(m, i) {
   const article = document.createElement('article')
@@ -147,7 +152,7 @@ function render() {
   const q = search.value.trim().toLowerCase().split(/\s+/)
   results = catalog.filter(
     (m) =>
-      (category === categories[0] || m.category === category) &&
+      (category === allModels || m.category === category) &&
       q.every((t) =>
         (m.name + ' ' + m.category + ' ' + m.description + ' ' + m.filename + ' GLB')
           .toLowerCase()
@@ -167,7 +172,7 @@ function render() {
   gallery.replaceChildren(...results.map(card))
 }
 $('#clear').onclick = () => {
-  category = categories[0]
+  category = allModels
   search.value = ''
   render()
   search.focus()
@@ -361,5 +366,40 @@ async function route() {
 }
 window.addEventListener('hashchange', route)
 window.addEventListener('popstate', route)
+renderCategories()
 render()
 route()
+
+// A Pages tab may outlive a deployment. Refresh the listing without interrupting a 3D view.
+let checking = false,
+  lastCheck = 0
+async function refreshCatalog() {
+  if (checking || document.hidden || model.open || Date.now() - lastCheck < 2000) return
+  checking = true
+  lastCheck = Date.now()
+  try {
+    const minute = Math.floor(Date.now() / 60000)
+    const response = await fetch('./catalog.json?minute=' + minute, {
+      cache: 'no-cache',
+      signal: AbortSignal.timeout(12000),
+    })
+    if (!response.ok) return
+    const next = await response.json()
+    if (model.open || !Array.isArray(next) || JSON.stringify(next) === JSON.stringify(catalog)) return
+    catalog = next
+    sequence = []
+    renderCategories()
+    render()
+    route()
+  } catch {
+    // Retain the current catalog during network outages and retry on the next check.
+  } finally {
+    checking = false
+  }
+}
+document.addEventListener('visibilitychange', refreshCatalog)
+window.addEventListener('focus', refreshCatalog)
+window.addEventListener('pageshow', refreshCatalog)
+model.addEventListener('close', refreshCatalog)
+setInterval(refreshCatalog, 60000)
+refreshCatalog()
