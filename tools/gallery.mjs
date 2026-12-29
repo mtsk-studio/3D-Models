@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { mkdir, readFile, writeFile, copyFile, readdir, unlink, appendFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -154,6 +155,12 @@ export async function generate({
         )
       await writeFile(join(output, 'glb', file.id + '.glb'), bytes)
       await writeFile(join(output, 'previews', file.id + '.webp'), result.preview)
+      if (row.rig === 'titan') {
+        // Keep the public download unchanged. Serve a smaller copy for interactive use.
+        const packed = gzipSync(bytes, { level: 9 })
+        await writeFile(join(output, 'titan.bin'), packed)
+        row.packedBytes = packed.length
+      }
       rows.push(row)
       report.push({ id: file.id, status, warnings, caption })
       console.log(

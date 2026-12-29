@@ -1,0 +1,165 @@
+{
+  "hash": "9324843756b8e3e3c10362994384eb2019789513f09448b424d262e6dd8c0af8",
+  "assets": {
+    "Carton": {
+      "offset": 0,
+      "size": 552112,
+      "hash": "d9c85913810cc6ce5bf5f31456fcc873e3314375d7400932e1086a4c7e4a51dd",
+      "copy": []
+    },
+    "Container_20ft": {
+      "offset": 552112,
+      "size": 1365652,
+      "hash": "e54c9ca509dcba314b836aacc6252198bbe3c716f9a089bed271618960f2a67d",
+      "copy": [
+        [72044, "Carton", 31100, 249221],
+        [332932, "Carton", 283348, 268740]
+      ]
+    },
+    "Freight": {
+      "offset": 1917764,
+      "size": 1201600,
+      "hash": "c087d520a68478fe36a6c70c8751d80112f70facdc2abc07fba67afcca48400f",
+      "copy": [
+        [76772, "Container_20ft", 1192336, 172847],
+        [643172, "Carton", 31100, 249221],
+        [932572, "Carton", 283348, 268740]
+      ]
+    },
+    "Guardrail": {
+      "offset": 3119364,
+      "size": 963036,
+      "hash": "620b28ed08076ec597a304ac61ed3ed7c9785b61ee9870a6029ed26d157ffff0",
+      "copy": [
+        [429896, "Carton", 31100, 249221],
+        [694272, "Carton", 283348, 268740]
+      ]
+    },
+    "Hand_truck": {
+      "offset": 4082400,
+      "size": 314984,
+      "hash": "d1618c8a8b7d78d4f9e1643fe717d269f04e0fea460a1643b2a4960df32ba148",
+      "copy": [[16612, "Carton", 31100, 249221]]
+    },
+    "Liquid": {
+      "offset": 4397384,
+      "size": 915272,
+      "hash": "52153c5459cc1a8462461a2ad14c49d74938351b88c679a3423eb163ae336a52",
+      "copy": [
+        [324788, "Carton", 31100, 249221],
+        [641452, "Carton", 283348, 268740]
+      ]
+    },
+    "Oil_drum": {
+      "offset": 5312656,
+      "size": 635292,
+      "hash": "6943ffd3ee49e8ba9c0c07073ee7306f4b11dc99293dcf690ebd3e5308e95544",
+      "copy": [
+        [94676, "Carton", 31100, 249221],
+        [364012, "Carton", 283348, 268740]
+      ]
+    },
+    "Pallet_rack": {
+      "offset": 5947948,
+      "size": 741360,
+      "hash": "0a131c914fe63178d9fb38d51edd41a5c2b332671f69c51074991f58fc76decb",
+      "copy": [
+        [201184, "Carton", 31100, 249221],
+        [472584, "Carton", 283348, 268740]
+      ]
+    },
+    "Plastic_pallet": {
+      "offset": 6689308,
+      "size": 417104,
+      "hash": "306b3e17c8c34175ea38b09c0310b0ef1be7e7d86e874049263c66edf758515f",
+      "copy": [[140664, "Carton", 31100, 249221]]
+    },
+    "Safety_signs": {
+      "offset": 7106412,
+      "size": 566404,
+      "hash": "c1e988b2c991893447c32b1953d3dc3c066e1f756af03feb9b0aa33e1fc1f982",
+      "copy": [
+        [41204, "Carton", 31100, 249221],
+        [297556, "Carton", 283348, 268740]
+      ]
+    },
+    "Wood_pallet": {
+      "offset": 7672816,
+      "size": 549072,
+      "hash": "2c5a2506ae6789c69d9edc6e1ab4e6a34dd2c1ae330081cee951be7178e55fe5",
+      "copy": [
+        [75592, "Container_20ft", 1192336, 172847],
+        [296392, "Carton", 31100, 249221]
+      ]
+    }
+  },
+  "downloads": {
+    "Titan_Collision": {
+      "size": 21796,
+      "hash": "78f56bb5b7945ad075cd194348bdec6df6dd2527ef48e954ed445220a0e64561",
+      "copy": []
+    },
+    "Titan_Freight": {
+      "size": 8576876,
+      "hash": "96bfd79cebbd15ac655dd3db4b6ddf2980a402ff16a9bea8037f094b92aff081",
+      "copy": [
+        [224532, null, 220344, 7151460],
+        [7375992, "Freight", 3908, 1197692]
+      ]
+    },
+    "Titan_LOD1": {
+      "size": 4271980,
+      "hash": "a333802c9656e312a6dc93905d8b55db869bbb818f39a3a69bdfd3545429fdd8",
+      "copy": []
+    },
+    "Titan_LOD2": {
+      "size": 2618796,
+      "hash": "800b460423a20fa1a5d9c384572e3617983b0fe8ca6787bd1a4727f690021968",
+      "copy": []
+    },
+    "Titan_LOD3": {
+      "size": 1550004,
+      "hash": "a19fe6b35dd4733253c1d6f0b67f5b12a12365b439238f816efbcde37c323610",
+      "copy": []
+    },
+    "Titan_Liquid": {
+      "size": 8290536,
+      "hash": "4515201718232ac8b672d994452291b1d07b57663b9ecc889db86f69e981043e",
+      "copy": [
+        [224280, null, 220344, 7151460],
+        [7375740, "Liquid", 3668, 911604]
+      ]
+    },
+    "Titan_Plastic_pallet": {
+      "size": 7792312,
+      "hash": "f75b31176df13ff1ea7145af8806a0d738a0c44264022af146631a67e32eef64",
+      "copy": [
+        [222116, null, 220344, 7151460],
+        [7373576, "Plastic_pallet", 1560, 415544]
+      ]
+    },
+    "Titan_Wood_pallet": {
+      "size": 7924320,
+      "hash": "f8e29185bdd6eeae191e2d5652fec74866b160b3cb828e7181257990c92a0020",
+      "copy": [
+        [223324, null, 220344, 7151460],
+        [7374784, "Wood_pallet", 2728, 546344]
+      ]
+    },
+    "Titan_Yard": {
+      "size": 15195976,
+      "hash": "2c4c5d56672f3fa41a8c8ff26a9d5722aff8546263db8c8e213f6ce83d23999f",
+      "copy": [
+        [258500, null, 220344, 7151460],
+        [11458748, "Container_20ft", 8396, 1357256],
+        [7409960, "Freight", 3908, 1197692],
+        [12816004, "Guardrail", 5036, 958000],
+        [13774004, "Hand_truck", 3004, 311980],
+        [10547144, "Liquid", 3668, 911604],
+        [8610844, "Pallet_rack", 2752, 738608],
+        [14085984, "Safety_signs", 2756, 563648],
+        [14649632, "Wood_pallet", 2728, 546344]
+      ]
+    }
+  }
+}

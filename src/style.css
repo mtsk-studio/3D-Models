@@ -860,17 +860,17 @@ dd {
 #copy-state:not(:empty) {
   margin-top: 12px;
 }
-#model.haven .viewer {
+#model.immersive .viewer {
   display: none;
 }
-.haven-view {
+.immersive-view {
   position: fixed;
   inset: 0;
   border: none;
   width: 100vw;
   height: 100dvh;
 }
-#model.haven[open],
+#model.immersive[open],
 #model.expanded {
   width: 100vw;
   height: 100dvh;
@@ -1255,7 +1255,7 @@ dd {
     padding: 9px clamp(8px, 2.6vw, 13px);
     font-size: 13px;
     justify-content: center;
-    flex: 1;
+    flex: 1 0 auto;
   }
 }
 @media (max-width: 395px) {
@@ -1279,9 +1279,5 @@ dd {
 #desc,
 #model-title,
 #stats dd {
-  overflow-wrap: anywhere;
-}
-#categories button {
-  white-space: normal;
   overflow-wrap: anywhere;
 }

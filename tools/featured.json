@@ -1,5 +1,15 @@
 [
   {
+    "id": "titan",
+    "name": "TITAN T30 Forklift",
+    "category": "Vehicles",
+    "rig": "titan",
+    "background": "#e8e8e7",
+    "view": [31, 16],
+    "description": "Drive from the cab or follow the forklift through a warehouse. Lift pallets, check the mirrors and instruments, and download 21 GLBs from the Models menu.",
+    "hash": "9324843756b8e3e3c10362994384eb2019789513f09448b424d262e6dd8c0af8"
+  },
+  {
     "id": "haven",
     "name": "Haven Apartment",
     "category": "Architecture",

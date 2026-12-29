@@ -138,7 +138,11 @@ function card(m, i) {
   const title = document.createElement('h2')
   title.textContent = m.name
   const meta = document.createElement('p')
-  for (const label of [m.category, m.rig === 'haven' ? '4 versions' : 'GLB', bytes(m)]) {
+  for (const label of [
+    m.category,
+    m.rig === 'titan' ? 'Drive mode' : m.rig === 'haven' ? '4 versions' : 'GLB',
+    bytes(m),
+  ]) {
     const part = document.createElement('span')
     part.textContent = label
     meta.append(part)
@@ -187,6 +191,9 @@ function render() {
           m.filename +
           ' GLB' +
           (m.rig ? ' rigged rig controls interactive special' : '') +
+          (m.rig === 'titan'
+            ? ' industrial forklift truck warehouse pallet driving simulator equipment cab'
+            : '') +
           (m.rig === 'aegis' ? ' pilot hatch cockpit' : '') +
           (m.rig === 'haven'
             ? ' apartment interior home bedroom walk clean occupied abandoned aftermath'
@@ -342,7 +349,7 @@ function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
-  $('#expand').hidden = m.rig === 'haven'
+  $('#expand').hidden = m.rig === 'haven' || m.rig === 'titan'
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -450,6 +457,15 @@ async function route() {
   try {
     // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
     pending = new AbortController()
+    if (m.rig === 'titan') {
+      expand(false)
+      $('#rig-panel').textContent = 'Preparing the forklift and controls…'
+      const { mountTitan } = await import('./titan/index.js')
+      if (token !== revision) return
+      session = mountTitan(model, file(m), m, pending.signal, progress, closeModel)
+      await session.ready
+      return
+    }
     if (m.rig === 'haven') {
       expand(false)
       $('#rig-panel').textContent = 'Preparing the apartment, room views and asset library…'

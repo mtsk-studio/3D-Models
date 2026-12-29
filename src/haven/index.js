@@ -8,7 +8,7 @@ import { start } from './view.js'
 export function mountHaven(dialog, url, model, signal, progress, exit) {
   const frame = document.createElement('iframe')
   frame.title = 'Haven Apartment · Interactive viewer'
-  frame.className = 'haven-view'
+  frame.className = 'immersive-view'
   frame.allowFullscreen = true
   frame.hidden = true
   const loaded = [0, 0]
@@ -48,7 +48,7 @@ export function mountHaven(dialog, url, model, signal, progress, exit) {
     frame.style.visibility = 'hidden'
     await start(frame.contentWindow, raw, signal, exit, meta.versions)
     signal.throwIfAborted()
-    dialog.classList.add('haven')
+    dialog.classList.add('immersive')
     frame.style.visibility = ''
     frame.contentWindow.focus()
   }
@@ -56,7 +56,7 @@ export function mountHaven(dialog, url, model, signal, progress, exit) {
     ready: ready(),
     dispose() {
       frame.remove()
-      dialog.classList.remove('haven')
+      dialog.classList.remove('immersive')
     },
   }
 }
