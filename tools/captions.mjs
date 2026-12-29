@@ -94,7 +94,22 @@ function fallback(row, hints) {
 function validate(suggestion) {
   const { category, description } = suggestion ?? {}
   if (!categories.includes(category) || typeof description !== 'string') return
-  const text = description.trim().replace(/\s+/g, ' ')
+  const text = description
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) =>
+      sentence.replace(
+        /,?\s+(?:all )?(?:set |shown |placed |displayed )?(?:against|on|in front of) (?:a |an |the )?[^.,]{0,50}\b(?:background|backdrop)\.$/i,
+        '.',
+      ),
+    )
+    .filter(
+      (sentence) =>
+        !/\b(background|backdrop|rendering|3d model|the image|the preview)\b/i.test(sentence),
+    )
+    .slice(0, 2)
+    .join(' ')
   if (
     text.length < 40 ||
     text.length > 325 ||
@@ -116,9 +131,8 @@ export function createCaptioner({ cache, enabled, start = startVision }) {
       const hints = {
         title: clean(row.name),
         parts: labels(json.nodes),
-        materials: labels(json.materials).slice(0, 6),
       }
-      const key = digest(JSON.stringify(['vision-v1', hash, hints.title]))
+      const key = digest(JSON.stringify(['vision-v2', hash, hints.title]))
       const path = join(cache, key + '.caption.json')
       let result,
         source = 'cached'

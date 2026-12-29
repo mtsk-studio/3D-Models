@@ -9,6 +9,100 @@ import { execFileSync } from 'node:child_process'
 import { generate } from './gallery.mjs'
 import { discover, metadata, inspect, verifyGeometry } from './catalog.mjs'
 import { readGlb, transferLabel } from '../src/download.js'
+import { createCaptioner } from './captions.mjs'
+
+test('A preview fills only missing fields, reuses good copy and reanalyzes changed bytes', async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), 'gallery-copy-'))
+  t.after(() => rm(cache, { recursive: true, force: true }))
+  const preview = Buffer.from('rendered preview')
+  const scene = { nodes: [{ name: 'Mesh.001' }, { name: 'Cabinet door' }], materials: [{ name: 'Oak' }] }
+  const blank = () => ({
+    id: 'test',
+    name: 'Asset 09',
+    category: 'Other',
+    description: '',
+    dimensions: [700, 800, 400],
+  })
+  let calls = 0,
+    starts = 0
+  const captioner = createCaptioner({
+    cache,
+    enabled: true,
+    start: async (categories) => {
+      starts++
+      assert.ok(categories.includes('Furniture'))
+      return {
+        suggest: async (image, hints) => {
+          calls++
+          assert.equal(image, preview)
+          assert.deepEqual(hints.parts, ['Cabinet door'])
+          assert.equal(hints.title, 'Asset 09')
+          return {
+            category: 'Furniture',
+            description: 'A low cabinet with a pair of oak doors and recessed handles.',
+          }
+        },
+        close: async () => {},
+      }
+    },
+  })
+  const curated = { ...blank(), category: 'Interiors', description: 'Hand-written description.' }
+  assert.equal(await captioner.apply(curated, scene, 'first', preview), 'provided')
+  assert.equal(starts, 0)
+  const generated = blank()
+  assert.equal(await captioner.apply(generated, scene, 'first', preview), 'vision')
+  assert.equal(generated.category, 'Furniture')
+  assert.match(generated.description, /oak doors/)
+  const partial = { ...blank(), description: 'Custom text.' }
+  assert.equal(await captioner.apply(partial, scene, 'first', preview), 'cached')
+  assert.equal(partial.description, 'Custom text.')
+  assert.equal(partial.category, 'Furniture')
+  const revision = { ...blank(), category: 'Living Room' }
+  assert.equal(await captioner.apply(revision, scene, 'replacement', preview), 'vision')
+  assert.equal(revision.category, 'Living Room')
+  assert.equal(calls, 2)
+  assert.equal(starts, 1)
+  await captioner.close()
+})
+
+test('Missing or invalid vision results are not cached and never block a valid model', async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), 'gallery-fallback-'))
+  t.after(() => rm(cache, { recursive: true, force: true }))
+  for (const suggest of [
+    async () => {
+      throw Error('offline')
+    },
+    async () => ({ category: 'All models', description: 'Invalid category.' }),
+    async () => ({
+      category: 'Aviation',
+      description: 'See <script> or visit https://example.org for more information.',
+    }),
+  ]) {
+    const captions = createCaptioner({
+      cache,
+      enabled: true,
+      start: async () => ({ suggest, close: async () => {} }),
+    })
+    const row = {
+      id: 'aircraft',
+      name: 'Coastal Survey Jet',
+      category: 'Other',
+      dimensions: [13000, 4000, 14000],
+    }
+    const source = await captions.apply(
+      row,
+      { nodes: [{ name: 'Fuselage' }, { name: 'Engine' }] },
+      'same',
+      Buffer.alloc(1),
+    )
+    assert.equal(source, 'fallback')
+    assert.equal(row.category, 'Aviation')
+    assert.match(row.description, /fuselage and engine/)
+    assert.doesNotMatch(row.description, /https|script/i)
+    assert.deepEqual(await readdir(cache), [])
+    await captions.close()
+  }
+})
 
 test('GLB progress follows decoded bytes, validates size and never rounds up to 100%', async () => {
   const body = new ReadableStream({
@@ -169,6 +263,8 @@ test(
     assert.equal(a.rows.length, 2)
     const basic = a.rows.find((m) => m.name === 'Reading Light')
     const extra = a.rows.find((m) => m.name === 'Ruby Lamp')
+    assert.equal(basic.category, 'Lighting')
+    assert.match(basic.description, /Reading Light/)
     assert.equal(extra.author, 'Example Studio')
     assert.equal(extra.category, 'Living Room')
     assert.equal(extra.description, 'A dimmable bedside light.')

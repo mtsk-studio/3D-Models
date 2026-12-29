@@ -1,32 +1,40 @@
-// Optional workflow smoke test. Use real renders, no curated copy and an empty cache.
+// Optional workflow smoke test. Reimport actual uploads with no curated copy and an empty cache.
 // The test directory and generated suggestions are never included in Pages.
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, mkdir, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
-import { createCaptioner } from './captions.mjs'
-import { digest, inspect, metadata } from './catalog.mjs'
+import { generate } from './gallery.mjs'
 
 const rows = JSON.parse(await readFile('.gallery/catalog.json', 'utf8'))
-const cache = await mkdtemp(join(tmpdir(), 'caption-check-'))
-const captions = createCaptioner({ cache, enabled: true })
+const temp = await mkdtemp(join(tmpdir(), 'caption-check-'))
+const root = join(temp, 'library')
+const input = join(root, 'public', 'glb')
+const run = () =>
+  generate({
+    root,
+    out: join(temp, 'output'),
+    cache: join(temp, 'cache'),
+    vision: true,
+    editorial: [],
+    summary: null,
+  })
 try {
+  await mkdir(input, { recursive: true })
+  const source = (item) => '.gallery/public/glb/' + item.id + '.glb'
   for (const item of rows.slice(0, 2)) {
-    const bytes = await readFile('.gallery/public/glb/' + item.id + '.glb')
-    const preview = await readFile('.gallery/public/previews/' + item.id + '.webp')
-    const { json } = await inspect(bytes)
-    const hash = digest(bytes)
-    const raw = metadata({ id: item.id, path: item.filename }, json, hash)
-    const sample = () => ({ ...raw, dimensions: item.dimensions, category: 'Other', description: '' })
-    const row = sample()
-    const source = await captions.apply(row, json, hash, preview)
-    assert.equal(source, 'vision')
-    console.log('Generated ' + item.id + ' — ' + row.category + ' · ' + row.description)
-    const repeat = sample()
-    assert.equal(await captions.apply(repeat, json, hash, preview), 'cached')
-    assert.deepEqual(repeat, row)
+    await copyFile(source(item), join(input, item.filename))
   }
+  const chair = rows.find((item) => item.id === 'lounge-chair')
+  if (chair) await copyFile(source(chair), join(input, 'Asset-007.glb'))
+  const initial = await run()
+  assert.equal(initial.rejected.length, 0)
+  assert.ok(initial.rows.length > 0)
+  assert.ok(initial.report.some((entry) => entry.caption === 'vision'))
+  for (const entry of initial.report) assert.ok(['vision', 'provided'].includes(entry.caption))
+  const repeat = await run()
+  assert.deepEqual(repeat.rows, initial.rows)
+  assert.ok(repeat.report.every((entry) => entry.caption === 'cached' || entry.caption === 'provided'))
 } finally {
-  await captions.close()
-  await rm(cache, { recursive: true, force: true })
+  await rm(temp, { recursive: true, force: true })
 }
