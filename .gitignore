@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.playwright/
+*.log
+.DS_Store
+.env*
+Thumbs.db
+.gallery/
+.preview-cache/

@@ -1,0 +1,79 @@
+name: Model library
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-library-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check out the model library
+        uses: actions/checkout@v7
+        with:
+          path: library
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check out the gallery separately
+        uses: actions/checkout@v7
+        with:
+          ref: gallery
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Prepare headless renderer
+        run: |
+          if command -v google-chrome > /dev/null; then
+            echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright-core install --with-deps --only-shell chromium
+          fi
+      - name: Test automatic imports
+        run: npm test
+      - name: Reuse unchanged previews
+        uses: actions/cache@v6
+        with:
+          path: site/.preview-cache
+          key: model-previews-v2-${{ github.sha }}
+          restore-keys: |
+            model-previews-v2-
+      - name: Validate models, render new previews and build the gallery
+        run: npm run build
+        env:
+          MODEL_ROOT: ../library
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: site/dist
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publish library
+        id: pages
+        uses: actions/deploy-pages@v5
