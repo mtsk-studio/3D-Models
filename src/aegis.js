@@ -8,7 +8,6 @@ import {
   AdditiveBlending,
 } from 'three'
 import {
-  createElement,
   Lightbulb,
   PanelsTopLeft,
   DoorOpen,
@@ -23,36 +22,8 @@ import {
 } from 'lucide'
 import { createRig, joints } from './aegis-motion.js'
 import { pilotSeat } from './aegis-pilot.js'
-import './aegis.css'
+import { $, icon, mark, options, toggle, range } from './rig-ui.js'
 
-const $ = (s) => document.querySelector(s)
-const icon = (type, size = 16) =>
-  createElement(type, { width: size, height: size, 'stroke-width': 1.9, 'aria-hidden': 'true' })
-const mark = (button, value) => button.setAttribute('aria-pressed', String(value))
-const options = (name, items) =>
-  '<div class="rig-options" role="group" aria-label="' +
-  name +
-  '">' +
-  items.map((item) => '<button data-value="' + item + '">' + item + '</button>').join('') +
-  '</div>'
-const toggle = (id, label) =>
-  '<button class="rig-toggle" id="' + id + '" role="switch">' + label + '<span></span></button>'
-const range = (id, label, min, max, step = 1) =>
-  '<label class="rig-range" for="' +
-  id +
-  '">' +
-  label +
-  '<input id="' +
-  id +
-  '" type="range" min="' +
-  min +
-  '" max="' +
-  max +
-  '" step="' +
-  step +
-  '"/><output for="' +
-  id +
-  '"></output></label>'
 const panelHtml = `
   <div id="rig-tabs">${options('Aegis controls', ['Drive', 'Arms', 'Pilot', 'Details'])}</div>
   <div data-pane="Drive">
@@ -183,7 +154,7 @@ export function attachRig({ object, animations, renderer, signal, setView, reque
   function aim(view) {
     select('#rig-views', view)
     crew.show(view !== 'POV')
-    tip.classList.toggle('over-cabin', view === 'Cabin' || view === 'POV')
+    tip.classList.toggle('over-model', view === 'Cabin' || view === 'POV')
     if (view === 'POV') tip.textContent = 'Drag to look around · Zoom to inspect'
     else tip.innerHTML = regularTip
     onInteract()
@@ -367,7 +338,7 @@ export function attachRig({ object, animations, renderer, signal, setView, reque
     dispose() {
       ticket++
       crew.dispose()
-      tip.classList.remove('over-cabin')
+      tip.classList.remove('over-model')
       tip.innerHTML = regularTip
       panel.replaceChildren()
       views.replaceChildren()

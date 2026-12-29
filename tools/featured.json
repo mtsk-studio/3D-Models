@@ -1,5 +1,15 @@
 [
   {
+    "id": "pip-01",
+    "name": "PIP-01 Little Explorer",
+    "category": "Characters",
+    "rig": "pip",
+    "background": "#bfdfdf",
+    "view": [26, 9],
+    "description": "A little field robot in ivory and orange with magnetic boots, a battery pack and a telescoping antenna. PIP-01 can wave, walk in place, scan its surroundings and wink through its curved visor.",
+    "hash": "df70ba74f6c3f11837032d53f211d0d18475ba2e32ed628734cd961a64c55ec6"
+  },
+  {
     "id": "aegis",
     "name": "Aegis Submarine",
     "category": "Vehicles",

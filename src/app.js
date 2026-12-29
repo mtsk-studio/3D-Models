@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   ArrowDownWideNarrow,
   Armchair,
+  Bot,
   Box,
   Check,
   ChevronDown,
@@ -35,6 +36,7 @@ const icons = {
   ArrowUpRight,
   ArrowDownWideNarrow,
   Armchair,
+  Bot,
   Box,
   Check,
   ChevronDown,
@@ -91,6 +93,7 @@ let catalog = JSON.parse($('#initial-catalog').textContent)
 const symbols = {
   'All models': 'Layers',
   Aviation: 'Plane',
+  Characters: 'Bot',
   Electronics: 'Monitor',
   Furniture: 'Armchair',
   Lighting: 'LampDesk',
@@ -181,7 +184,9 @@ function render() {
           ' ' +
           m.filename +
           ' GLB' +
-          (m.rig ? ' rigged rig controls interactive special pilot hatch cockpit' : '')
+          (m.rig ? ' rigged rig controls interactive special' : '') +
+          (m.rig === 'aegis' ? ' pilot hatch cockpit' : '') +
+          (m.rig === 'pip' ? ' pip01 robot character wave walk blink wink scan' : '')
         )
           .toLowerCase()
           .includes(t),
@@ -312,7 +317,7 @@ function progress(loaded, total) {
   $('#preparing').hidden = loaded !== total
 }
 function details(m) {
-  model.classList.toggle('has-rig', m.rig === 'aegis')
+  model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
@@ -418,7 +423,7 @@ async function route() {
           if (revision === token) progress(loaded, m.bytes)
         }),
       ),
-      m.rig === 'aegis' ? import('./aegis.js') : null,
+      m.rig === 'aegis' ? import('./aegis.js') : m.rig === 'pip' ? import('./pip.js') : null,
     ])
     if (token !== revision) return
     pending = null

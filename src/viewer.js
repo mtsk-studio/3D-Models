@@ -300,7 +300,8 @@ export function mount(
     camera.far = radius * 60
     if (!Number.isFinite(radius) || !radius) throw Error('No visible geometry')
     balanceLights(object, radius)
-    const articulated = !!object.getObjectByName('Aegis_Root')
+    const explorer = object.name === 'PIP_01' && object.getObjectByName('Chassis')?.isBone
+    const articulated = explorer || !!object.getObjectByName('Aegis_Root')
     fit = framing(object, angles, bounds, articulated)
     const studio = new RoomEnvironment()
     const pmrem = new T.PMREMGenerator(renderer)
@@ -335,7 +336,17 @@ export function mount(
     const rim = new T.DirectionalLight(0xf2f6ff, 1.37)
     rim.position.set(1, 1, -1.5)
     scene.add(rim)
-    if (!fit.useBounds && !articulated) {
+    if (explorer) {
+      // Receive the moving feet's shadows without baking the rest pose into the floor.
+      shadow = new T.Mesh(
+        new T.PlaneGeometry(radius * 6, radius * 6),
+        new T.ShadowMaterial({ opacity: 0.14, color: 0x202036, depthWrite: false }),
+      )
+      shadow.rotation.x = -Math.PI / 2
+      shadow.position.y = bounds.min.y - 0.001
+      shadow.receiveShadow = true
+      scene.add(shadow)
+    } else if (!fit.useBounds && !articulated) {
       shadow = groundShadow(object, bounds, radius)
       scene.add(shadow)
     }

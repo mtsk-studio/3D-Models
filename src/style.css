@@ -242,6 +242,20 @@ kbd {
   flex-wrap: wrap;
   gap: 9px;
 }
+#categories:has(button:nth-child(8)) {
+  gap: 6px;
+}
+@media (min-width: 921px) {
+  #categories:has(button:nth-child(8)) button {
+    padding-inline: clamp(8px, calc(2.5vw - 23px), 14px);
+    gap: 6px;
+  }
+}
+@media (min-width: 921px) and (max-width: 1250px) {
+  #categories:has(button:nth-child(8)) button svg {
+    display: none;
+  }
+}
 #categories button {
   gap: 8px;
   padding: 10px 17px;
