@@ -117,6 +117,7 @@ function renderCategories() {
   }
 }
 const cardLabels = {
+  kestrel: 'Flight mode',
   'port-azura': 'City builder',
   grip: '20 clips',
   nightshift: 'Walk in',
@@ -206,6 +207,9 @@ function render() {
           (m.rig ? ' rigged rig controls interactive special' : '') +
           (m.rig === 'ascend'
             ? ' elevator lift hall cabin floors ride building basement customizable shaft'
+            : '') +
+          (m.rig === 'kestrel'
+            ? ' xf29a airplane aircraft pilot plane flying simulator runway mouse '
             : '') +
           (m.rig === 'titan'
             ? ' industrial forklift truck warehouse pallet driving simulator equipment cab'
@@ -367,7 +371,7 @@ function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
-  $('#expand').hidden = ['haven', 'titan', ...immersiveRigs].includes(m.rig)
+  $('#expand').hidden = ['haven', 'titan', 'kestrel', ...immersiveRigs].includes(m.rig)
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -476,6 +480,15 @@ async function route() {
     pending = new AbortController()
     const { signal } = pending
     const progress = trackLoading(signal, showProgress)
+    if (m.rig === 'kestrel') {
+      expand(false)
+      $('#rig-panel').textContent = 'Opening the aircraft inspector…'
+      const { mountKestrel } = await import('./kestrel.js')
+      if (token !== revision) return
+      session = mountKestrel(model, file(m), m, signal, progress, closeModel)
+      await session.ready
+      return
+    }
     if (immersiveRigs.includes(m.rig)) {
       expand(false)
       $('#rig-panel').textContent = 'Preparing the interactive model…'

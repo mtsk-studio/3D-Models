@@ -1,5 +1,18 @@
 [
   {
+    "id": "kestrel",
+    "name": "XF-29A Kestrel",
+    "category": "Aviation",
+    "rig": "kestrel",
+    "background": "#c4d5e4",
+    "view": [
+      -43,
+      20
+    ],
+    "description": "Orbit a twin-engine fighter jet and inspect its cockpit, landing gear and afterburners. Enter flight to take off, bank through the mountains and land on runway 27.",
+    "hash": "1b06f60ec18e2adad8c877af83a131d76a35f5e0731cbc56dbd17edaf7d61b59"
+  },
+  {
     "id": "port-azura",
     "name": "Port Azura",
     "category": "Architecture",

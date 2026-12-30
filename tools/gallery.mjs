@@ -1,3 +1,4 @@
+import { prepareKestrel } from './kestrel.mjs'
 import { gzipSync } from 'node:zlib'
 import { mkdir, readFile, writeFile, copyFile, readdir, unlink, appendFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -157,6 +158,7 @@ export async function generate({
         row.viewerVersion = digest(html).slice(0, 16)
         row.viewerBytes = html.byteLength
       }
+      if (row.rig === 'kestrel') Object.assign(row, await prepareKestrel(bytes, json, output))
       const caption = await captions.apply(row, json, hash, result.preview)
       if (caption !== 'provided')
         console.log(

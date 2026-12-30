@@ -1,0 +1,247 @@
+.kestrel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #111c2a;
+  color: #f3f7fb;
+}
+.k-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2;
+  padding: max(env(safe-area-inset-top), 10px) clamp(14px, 2vw, 42px) 10px;
+  background: #101b29;
+  border-bottom: 1px solid #ffffff20;
+}
+.k-bar strong {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  margin-right: auto;
+}
+.k-bar strong span {
+  font-weight: 400;
+  color: #cedbea;
+}
+.k-bar button,
+.k-bar summary,
+.k-loading button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  height: 38px;
+  border: 1px solid #ffffff30;
+  border-radius: 9px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #1c2a3b;
+  color: #eef4fb;
+  white-space: nowrap;
+}
+.k-bar .k-exit {
+  border: 0;
+  background: none;
+  padding-left: 0;
+  color: #c7d6e7;
+}
+.k-exit:after {
+  content: '';
+  height: 22px;
+  border-right: 1px solid #ffffff38;
+  margin-left: 13px;
+}
+.k-bar summary::-webkit-details-marker {
+  display: none;
+}
+.k-bar button:hover,
+.k-bar summary:hover,
+.k-files[open] summary,
+.k-bar .k-rig[aria-pressed='true'],
+.k-loading button:hover {
+  background: #354e66;
+  color: white;
+}
+.k-bar .k-exit:hover {
+  background: transparent;
+}
+.k-bar .k-switch {
+  background: #ffbf54;
+  border-color: #ffbf54;
+  color: #111d29;
+  padding: 0 18px;
+}
+.k-bar .k-switch:hover {
+  background: #ffd181;
+  color: #111d29;
+}
+.k-bar .k-switch:not(:disabled) {
+  box-shadow: 0 2px 14px #fdae3f15;
+}
+.k-files {
+  position: relative;
+}
+.k-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  background: #152336;
+  border: 1px solid #ffffff36;
+  box-shadow: 0 8px 28px #0e172a66;
+  width: min(290px, 92vw);
+  border-radius: 12px;
+  padding: 6px;
+}
+.k-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 9px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 7px;
+}
+.k-menu a:first-child {
+  color: #ffcb72;
+}
+.k-menu a:hover {
+  background: #293e56;
+}
+.k-menu small {
+  font-size: 12px;
+  color: #c3d2df;
+  font-weight: 500;
+}
+.k-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #43576d, #0c1725);
+}
+.k-stage iframe {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.k-hint {
+  pointer-events: none;
+  position: absolute;
+  bottom: max(4.5%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+  align-items: center;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  background: #0b1826aa;
+  color: #e1ebf6;
+  border-radius: 24px;
+  border: 1px solid #ffffff1f;
+}
+.k-hint i {
+  border-radius: 50%;
+  width: 3px;
+  height: 3px;
+  background: #ffc56d;
+}
+.k-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #101d2d4a;
+}
+.k-loading progress {
+  accent-color: #ffc56d;
+  width: min(360px, 75vw);
+  height: 10px;
+}
+.k-loading span {
+  font-size: 14px;
+  color: #c6d6e4;
+}
+.kestrel [hidden] {
+  display: none !important;
+}
+@media (max-width: 780px) {
+  .k-bar {
+    gap: 6px;
+  }
+  .k-bar strong {
+    font-size: 16px;
+  }
+  .k-bar button,
+  .k-bar summary {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .k-bar .k-exit {
+    padding: 0 6px 0 0;
+  }
+  .k-files summary svg:last-child,
+  .k-exit span,
+  .k-exit:after {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .k-bar {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+  .k-bar strong {
+    font-size: 14px;
+  }
+  .k-bar .k-rig span,
+  .k-files summary span {
+    display: none;
+  }
+  .k-bar button,
+  .k-bar summary {
+    height: 34px;
+    padding: 0 8px;
+  }
+  .k-bar .k-switch {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .k-menu {
+    position: fixed;
+    top: 52px;
+    right: 10px;
+  }
+  .k-hint {
+    font-size: 12px;
+    bottom: 6%;
+  }
+}
+@media (max-width: 382px) {
+  .k-bar strong {
+    font-size: 0;
+  }
+  .k-bar strong span {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+}
+@media (max-height: 500px) {
+  .k-bar {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .k-bar button,
+  .k-bar summary {
+    height: 32px;
+  }
+  .k-hint {
+    display: none;
+  }
+}
