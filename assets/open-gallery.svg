@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 46" width="208" height="46" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Open Gallery</title>
+  <rect width="208" height="46" rx="12" fill="#5546df"/>
+  <g stroke="white" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m32 12 9.5 5.5v11L32 34l-9.5-5.5v-11Z"/>
+    <path d="M22.5 17.5 32 23l9.5-5.5M32 23v11"/>
+    <path d="M174 28.5 185 17.5m-10 0h10v10"/>
+  </g>
+  <text x="102" y="28.6" text-anchor="middle" fill="white" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600">Open Gallery</text>
+</svg>
