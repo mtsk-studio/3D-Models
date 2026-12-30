@@ -1,6 +1,10 @@
-<a href="https://github.com/mtsk-studio">
-  <img src="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/3d-models-cover-v2.webp" width="100%" alt="08 / MTSK Studio — 3D Models. PIP-01 waves and poses as a retro computer and an instant camera rotate. Free GLB models for personal and commercial use.">
-</a>
+<p align="center">
+  <a href="https://github.com/mtsk-studio">
+    <img src="https://raw.githubusercontent.com/mtsk-studio/mtsk-studio/main/assets/3d-models-cover-v2.webp" width="100%" alt="08 / MTSK Studio — 3D Models. PIP-01 waves and poses as a retro computer and an instant camera rotate. Free GLB models for personal and commercial use.">
+  </a>
+</p>
+
+<p align="center">A live gallery of 3D models created with AI in <strong>Three.js</strong> and exported as <strong>GLB</strong> files.</p>
 
 <p align="center">
   <a href="https://mtsk-studio.github.io/3D-Models/"><img src="assets/open-gallery.svg" width="208" alt="Open Gallery"></a>
