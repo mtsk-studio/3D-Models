@@ -124,36 +124,32 @@ export function makeArm(config, side) {
           delta
         if (joints) curl = joints[k][h]
         if (k === 0) {
-          // The saddle joint carries the thumb across the palm. Bend both distal
-          // joints in the transported frame, avoiding a change of basis near pinch.
-          if (state.thumb) {
-            const dir = V(...state.thumb[h]).normalize()
-            delta = Q().setFromUnitVectors(axis0, dir)
-            const spin = (state.opposition ?? 0) * [0.54, 0.88, 1][h]
-            if (spin) delta.premultiply(Q().setFromAxisAngle(dir, spin * d))
-          } else {
-            let a = T.MathUtils.clamp(curl, 0, 1)
-            const from = [
-              [-23, -16, -21],
-              [-19, -13, -30],
-              [-9, -9, -26],
-            ][h]
-            const to = [
-              [-14, -27, -9],
-              [3, -27, -28],
-              [23, -6, -17],
-            ][h]
-            const dir = V(...blend(from, to, a)).normalize()
-            delta = Q().setFromUnitVectors(axis0, dir)
-            if (joints && h > 0) {
-              let prev = V(...dirs[i - 1]).applyQuaternion(qprev)
-              const dx = V(
-                ...(h === 1
-                  ? blend([-23, -16, -21], [-14, -27, -9], a)
-                  : blend([-19, -13, -30], [3, -27, -28], a)),
-              ).normalize()
-              delta.premultiply(Q().setFromUnitVectors(dx, prev))
-            }
+          // Carry the nail's orientation through the whole chain. Aligning each link
+          // independently to its rest axis adds an unintended roll at the IP joint.
+          const a = T.MathUtils.clamp(curl, 0, 1)
+          const from = [
+            [-23, -16, -21],
+            [-19, -13, -30],
+            [-9, -9, -26],
+          ]
+          const to = [
+            [-14, -27, -9],
+            [3, -27, -28],
+            [23, -6, -17],
+          ]
+          const direction = (j) => V(...blend(from[j], to[j], a)).normalize()
+          const dir = state.thumb ? V(...state.thumb[h]).normalize() : direction(h)
+          if (joints && h > 0) {
+            const prev = dirs[i - 1].clone().applyQuaternion(qprev)
+            dir.applyQuaternion(Q().setFromUnitVectors(direction(h - 1), prev))
+          }
+          const carried = axis0.clone().applyQuaternion(qprev)
+          delta = Q().setFromUnitVectors(carried, dir).multiply(qprev)
+          // Opposition is a motion of the metacarpal. The two shorter bones
+          // follow it without an extra twist at the tip.
+          if (h === 0) {
+            const roll = (state.opposition ?? 7 * a) * d
+            delta.premultiply(Q().setFromAxisAngle(dir, roll))
           }
         } else {
           let spread0 = [0, -12, -0.8, 9, 20][k]

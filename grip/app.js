@@ -88,7 +88,7 @@ const moments = {
   fist: [0.215, 0.32, 0.452, 0.59, 0.766],
   pinch: [0.18, 0.36, 0.59, 0.82],
   point: [0.24, 0.59],
-  wave: [0.24, 0.383, 0.55, 0.72],
+  wave: [0.316, 0.469, 0.622, 0.768],
   walk: [0.25, 0.5, 0.75],
   run: [0.25, 0.5, 0.75],
   pickup: [0.167, 0.267, 0.45, 0.62, 0.75, 0.85],
@@ -99,7 +99,7 @@ const moments = {
   key: [0.24, 0.45, 0.57, 0.78],
   climb: [0.125, 0.245, 0.465, 0.625, 0.745, 0.965],
   phone: [0.205, 0.353, 0.441, 0.627, 0.792, 0.875],
-  carry: [0.195, 0.42, 0.6, 0.78],
+  carry: [0.233, 0.406, 0.59, 0.751],
   drive: [0.204, 0.538, 0.695, 0.925],
   type: [
     0.195, 0.405, 0.682, 0.915, 1.15, 1.404, 1.622, 1.87, 2.22, 2.418, 2.65, 2.89, 3.104, 3.41, 3.705,
@@ -136,6 +136,7 @@ function inspect(part, side = inspectSide) {
   follow()
   let dir = new T.Vector3(-0.87 * inspectSide, 0.45, 0.63)
   if (part === 'palm') dir.set(0.04, 1, 0.4)
+  if (action.key === 'carry') dir.set(0.34 * inspectSide, 0.46, 1)
   if (action.key === 'type') dir.set(-0.41 * inspectSide, 0.51, -0.86)
   if (action.key === 'phone') dir.set(-0.065 * inspectSide, 0.6, 1)
   let d = (part === 'palm' ? 0.422 : 0.226) / Math.min(1, camera.aspect)
@@ -351,6 +352,11 @@ function reframe(view = mode) {
     h = 0.768
     w = dual ? 0.611 : 0.348
   }
+  if (!editing && action.key === 'wave') w = dual ? 0.766 : 0.537
+  if (!editing && action.key === 'point') {
+    h = 0.622
+    depth = -0.023
+  }
   const d = Math.max(h, w / camera.aspect) / 0.5924
   let dir = new T.Vector3(
     ...(view === 'fp' ? [0, 0.74, 1] : view === 'palm' ? [0.02, -1, 0.32] : [0.075, 1, 0.44]),
@@ -379,6 +385,12 @@ function reframe(view = mode) {
     dir.set(0, 1, 0.53).normalize()
     depth = -0.07
     y = -0.014
+  }
+  if (!editing && action.key === 'point' && view === 'fp') y = 0.024
+  if (!editing && action.key === 'wave') {
+    y = 0.048
+    depth = -0.024
+    if (view !== 'palm') dir.set(0, view === 'fp' ? 0.26 : 0.38, 1).normalize()
   }
   controls.target.set(center, y, depth)
   let mult = view === 'fp' ? 0.49 : 1

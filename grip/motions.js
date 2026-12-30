@@ -46,21 +46,24 @@ function cylinderGrip(fit, amt, large = false) {
   let bends = [null, ...fingers]
   const f = blend(open, [0.47, 0.57, 0.61, 0.62, 0.64], amt)
   for (let i = 1; i <= 4; i++) bends[i] = blend([6, 9, 11], bends[i], amt)
-  thumb = thumb.map((t, i) =>
-    blend(
-      [
+  // Follow the arc between the open and wrapped pose at a uniform
+  // angular rate. Opposing target vectors must not shrink at mid-grasp.
+  const relax = 4 * amt * (1 - amt)
+  thumb = thumb.map((target, i) => {
+    const from = V(
+      ...[
         [-26, -19, 4],
         [-27, -15, 0],
         [-19, -8, -4],
       ][i],
-      t,
-      amt,
-    ),
-  )
-  const relax = 4 * amt * (1 - amt)
-  thumb[0][2] += relax * (large ? 1 : 4)
-  thumb[1][2] += relax * (large ? 2 : 9)
-  thumb[2][2] += relax * (large ? 1 : 13)
+    ).normalize()
+    const goal = V(...target)
+    const length = goal.length()
+    const q = new T.Quaternion().setFromUnitVectors(from, goal.normalize())
+    const dir = from.applyQuaternion(new T.Quaternion().slerp(q, amt)).multiplyScalar(length)
+    dir.z += relax * (large ? [1, 1.5, 2] : [2.5, 4, 5])[i]
+    return dir.toArray()
+  })
   for (let k = 1; k < 5; k++) {
     const lag = relax * (k - 2.5) * 1.5
     bends[k] = bends[k].map((a, i) => a + lag * (i + 1))
@@ -105,6 +108,11 @@ export function sample(action, t, cfg, side) {
   function grip(at, rot, r = 27, amt = 1, bias = 0) {
     const profile = r >= 26 ? 0 : key === 'drive' ? 2 : key === 'climb' ? 3 : 1
     Object.assign(state, cylinderGrip(contacts[cfg.sex + cfg.glove][profile], amt, r >= 26))
+    const easeOff =
+      (cfg.glove === 0 ? 1 : cfg.glove === 1 ? 0.91 : 0.7) * (cfg.sex === 'male' ? 1 : 0.84)
+    const clearance = profile === 2 ? 2.81 : profile === 3 ? 1.96 : 2.18
+    state.thumb[0][2] += amt * (r >= 26 ? easeOff * (cfg.glove === 1 ? 1.18 : 1.7) : clearance)
+    state.thumb[1][2] += amt * (r >= 26 ? easeOff * (cfg.glove === 1 ? 0.92 : 1.36) : 0.86)
     let extra = [0, 0.5, 2, 1.65][cfg.glove] + (action.group === 'Two hands' ? (1 - scale) * 16 : 0)
     state.rot = rot
     state.at = attached(at, rot, [
@@ -270,36 +278,47 @@ export function sample(action, t, cfg, side) {
       climb(state, prop, t, side, grip)
       return { state, prop }
     case 'carry': {
-      let lift = arc(t, 0.198, 0.421, 0.601, 0.78),
-        reach = arc(t, 0.03, 0.195, 0.805, 0.97)
-      let pull = arc(t, 0.246, 0.486, 0.53, 0.732)
-      placement([0, -103 + 133 * lift + 3 * lift * s(3 * a), -142 + pull * 72])
+      const reach = arc(t, 0.012, 0.19, 0.811, 0.988)
+      const grasp = arc(t, 0.107, 0.233, 0.756, 0.893)
+      const lift = arc(t, 0.239, 0.406, 0.59, 0.751)
+      const pull = arc(t, 0.271, 0.461, 0.536, 0.715)
+      const settle = arc(t, 0.371, 0.416, 0.418, 0.494)
+      placement([0, -103 + 129 * lift + 4 * settle + 2 * pull * s(3 * a), -142 + 69 * pull])
       prop.size = 1
-      state.rot = [0, 0, -90 + 16 * (1 - reach)]
+      const pad = [0, 0.65, 2.25, 1.87][cfg.glove]
+      const open = 1 - reach,
+        slack = 1 - grasp
+      state.rot = [0, 0, -90 + 13 * open]
       state.at = [
-        137 + 36.5 * scale + (1 - reach) * 57 + (cfg.glove ? 1.8 : 0),
-        prop.at[1] + 1 + (1 - reach) * 72,
-        prop.at[2] + 125 * scale + (1 - scale) * 83 + 28 * (1 - reach),
+        137 + 38.8 * scale + 52 * open + pad * 0.89 + 3 * slack,
+        prop.at[1] + 6 + 56 * open,
+        prop.at[2] + 82 + 47 * scale + 29 * open + pad * 0.63 + 5 * (1 - scale),
       ]
-      state.f = blend(rest, [0.238, 0.09, 0.095, 0.109, 0.129], reach)
-      state.thumb = between(
-        [
-          [-16, -19, 9],
-          [-10, -32, 6],
-          [6, -18, -11],
-        ],
-        [
-          [-14, -19, 19],
-          [-1, -33, 16],
-          [12, -13, -16],
-        ],
-        reach,
+      state.f = blend(rest, [0.255, 0.128, 0.112, 0.125, 0.143], grasp)
+      // Brace the near face with the thumb pads and load the side walls
+      // before lifting. Clear the near corner first when letting go.
+      const brace = [
+        [-17, -26, 14.02 + (1 - scale) * 9 - pad * 0.24],
+        [-8, -35, -1.35],
+        [3, -26, -18.1 - (1 - scale) * 19 + pad * 0.04],
+      ]
+      const spread = [
+        [-21, -19, 5],
+        [-18, -23, 3],
+        [-7, -20, -8],
+      ]
+      state.thumb = between(between(relaxed, spread, arc(t, 0.002, 0.124, 0.881, 0.995)), brace, grasp)
+      state.opposition = 9 * grasp
+      state.bends = [null, [23.1, 14, 5], [23, 15, 6], [26.1, 19, 7], [33.8, 23, 8]].map((v, i) =>
+        i
+          ? blend(
+              [8, 16, 25],
+              v,
+              arc(t, 0.096 + i * 0.008, 0.197 + i * 0.007, 0.769 + i * 0.003, 0.899 + i * 0.004),
+            )
+          : null,
       )
-      const curl = arc(t, 0.05, 0.208, 0.791, 0.944)
-      state.bends = [null, [17, 12, 4], [18, 12, 6], [21, 16, 6], [25, 18, 7]].map((b, i) =>
-        i ? blend([8, 12, 16], b, curl) : null,
-      )
-      state.elbow = [10 + lift * 13, 12]
+      state.elbow = [11 + lift * 11 + settle, 12 + 3 * open]
       break
     }
     case 'drive': {

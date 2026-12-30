@@ -161,28 +161,34 @@ export function gesture(state, key, t, cfg, side, primary) {
   }
   if (key === 'wave') {
     if (sign < 0) {
-      state.at[0] += 25
-      state.at[1] -= 33
-      state.f = fingers.map((x) => x + 0.14)
+      state.at[0] += 26
+      state.at[1] -= 42
+      state.rot[2] -= 14
+      state.f = fingers.map((x) => x + 0.12)
       return
     }
-    const up = arc(t, 0.028, 0.255, 0.75, 0.982)
-    const w = sin((t - 0.252) * tau * 2.95) * arc(t, 0.155, 0.29, 0.67, 0.858)
-    state.thumb = between(relaxed, out, up * 0.82)
+    const up = arc(t, 0.01, 0.236, 0.752, 0.994)
+    const opening = arc(t, 0.066, 0.244, 0.779, 0.974)
+    const sweep = (time) => sin((time - 0.239) * tau * 3.26) * arc(time, 0.148, 0.282, 0.702, 0.847)
+    const swing = sweep(t),
+      lag = sweep(t - 0.021)
+    state.thumb = between(relaxed, out, opening * (0.77 + 0.046 * lag))
     state.bends = settled.map((v, i) =>
       i
         ? blend(
             v,
-            extend[i].map((x) => x + (3 + 3 * sin(a * 3 - i * 0.32))),
-            up,
+            extend[i].map((x, h) => x + 2 + 1.2 * h + 1.6 * sweep(t - 0.012 * i)),
+            arc(t, 0.04 + i * 0.008, 0.203 + i * 0.011, 0.765 + i * 0.008, 0.942 + i * 0.008),
           )
         : null,
     )
-    state.f = blend(fingers, [0.15, 0.01, 0.03, 0.04, 0.045], up)
-    state.spread = up * 0.31
-    state.at = [center + 28 * w, up * 87, -15 * up]
-    state.rot = [7 + 57 * up, 5 + 5 * w, -18 + up * 8 - 19 * w]
-    state.elbow = [13 + 29 * up, 10 - 4 * w]
+    state.f = blend(fingers, [0.075, 0.025, 0.039, 0.058, 0.067], opening)
+    state.spread = opening * (0.12 + 0.04 * lag)
+    // Sweep the whole raised forearm about the elbow. The wrist follows
+    // the arc and the fingertips trail the direction change.
+    state.at = blend(state.at, [center + 14 + 83 * swing, 96 - 15 * swing * swing, -34 + 7 * lag], up)
+    state.rot = blend(state.rot, [64 - 5 * lag * lag, 1 - 31 * lag, -4 - 27 * lag], up)
+    state.elbow = blend(state.elbow, [52 - 5 * swing * swing, 4 - 31 * swing], up)
   }
   if (key === 'walk' || key === 'run') {
     const sprint = key === 'run',

@@ -7,7 +7,7 @@ export function mountInteractive(dialog, model, signal, closeModel) {
   frame.style.visibility = 'hidden'
   frame.allow = 'fullscreen'
   const url = new URL('./interactive/' + model.id + '.html', location.href)
-  url.searchParams.set('gallery', model.version)
+  url.searchParams.set('gallery', model.viewerVersion || model.version)
   let timer, listener, cancel
   const ready = new Promise((resolve, reject) => {
     cancel = () => reject(new DOMException('Viewer closed', 'AbortError'))

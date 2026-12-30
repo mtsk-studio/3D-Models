@@ -8,6 +8,10 @@ From this directory, run `npm ci` and `npm run build` to regenerate [the standal
 
 For an example of loading and playing these clips in Three.js, see [GripPlayer.js](GripPlayer.js). See [credits](CREDITS.md) for the original mesh and skin sources.
 
+### Motion notes
+
+GRIP 2.2 keeps the original joint and clip names. The thumb uses a continuous orientation from its base to its tip. The wave sweeps the raised forearm laterally. The box lift closes the fingers before the weight comes up, with separate placement for glove thickness and hand size.
+
 ### Source map
 
 - **app.js** and **index.html** contain the viewer, timeline, editor and export dialog.

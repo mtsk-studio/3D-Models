@@ -158,6 +158,13 @@ export function topology(sex, lod) {
         .slice(0, 4),
       w = sorted.map((k) => a[k + 3]),
       tot = w.reduce((a, b) => a + b)
+    // Localize the thumb's flexion zones. Wide linear blends across the
+    // knuckles otherwise compress the pad when it closes around a handle.
+    if ((sorted[0] >= 3 && sorted[0] <= 5) || (sorted[0] === 2 && sorted[1] === 3)) {
+      const strength = sorted[0] === 5 || sorted[1] === 5 ? 1.64 : 1.31
+      w = w.map((value) => Math.pow(value, strength))
+      tot = w.reduce((sum, n) => sum + n, 0)
+    }
     let [x, y, z] = a,
       top = clip(n.y * 2.5) * clip((z + 110) / 30) * clip((152 - z) / 55)
     let vein = 0
@@ -231,6 +238,13 @@ export function skinGeometry(sex, lod, side, glove, tone) {
       crease = Math.exp(-dd * dd * 0.15) * (0.59 + 0.39 * c(dd * 2 + x * 0.34))
     }
     let q = v.clone().addScaledVector(norm, offset + (bare ? -0.36 * crease : 0))
+    // Preserve the rounded side walls, with a softer taper into the nail.
+    const thumbWeight = wt.reduce((sum, v, i) => sum + (id[i] >= 3 && id[i] <= 5 ? v : 0), 0)
+    if (thumbWeight > 0) {
+      const u = wt[id.indexOf(5)] || 0
+      const ridge = 0.72 + 0.54 * u
+      q.addScaledVector(norm, thumbWeight * ridge * (sex === 'female' ? 0.88 : 1) * (bare ? 1 : 0.72))
+    }
     // Broad tendon ridges taper out under the cuff and at the knuckle line.
     let tendon = 0
     if (bare && z > -108 && z < 52 && norm.y > 0) {
