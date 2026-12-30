@@ -6,6 +6,16 @@
 
 A collection of [free GLB models](public/glb/) by **MTSK Studio**. [Explore the full gallery in 3D →](https://mtsk-studio.github.io/3D-Models/)
 
+### [GRIP First-Person Hands](https://mtsk-studio.github.io/3D-Models/#/grip) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/grip.glb)
+
+The default GLB contains both hands, 23 joints per side and 20 animations. In the [motion studio](https://mtsk-studio.github.io/3D-Models/#/grip), choose a hand or pair, shape, skin tone, gloves, sleeves, wristwear and mesh detail. Select the motion below the viewport to browse or search the library.
+
+- **Export GLB → Animation library** saves your configured rig with all 20 clips.
+- **Export GLB → Current clip** saves the selected animation. For object interactions, choose whether to include the matching prop.
+- Use **Pose editor** to set the wrists and fingers, then export **Custom pose**. Use **Bind pose** for a neutral rig.
+
+[Viewer source, rig helper and credits](https://github.com/mtsk-studio/3D-Models/tree/gallery/grip) · [Open the standalone studio](https://mtsk-studio.github.io/3D-Models/interactive/grip.html)
+
 ### [NIGHTSHIFT Convenience Store](https://mtsk-studio.github.io/3D-Models/#/nightshift) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/nightshift.glb)
 
 Orbit the storefront and six parking bays, then select **Walk in** to start at the crosswalk. Walk with WASD, use E to open the fridges and pick up products, brew coffee and check out with Mira. Select **Controls** for the full guide and individual item exports.
