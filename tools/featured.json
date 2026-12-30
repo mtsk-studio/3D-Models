@@ -1,5 +1,18 @@
 [
   {
+    "id": "ascend",
+    "name": "ASCEND Elevator",
+    "category": "Architecture",
+    "rig": "ascend",
+    "background": "#463729",
+    "view": [
+      28,
+      15
+    ],
+    "description": "Ride a working traction elevator. Set up to 50 upper floors and 10 basements, inspect the drive and download a custom GLB.",
+    "hash": "aa9df37f3431e509769a1d1a0ec2db29a649d347204d3e48b47872fca56b0f01"
+  },
+  {
     "id": "titan",
     "name": "TITAN T30 Forklift",
     "category": "Vehicles",

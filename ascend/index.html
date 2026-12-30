@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>ASCEND • Traction elevator</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #171b20;
+        --dark: #10171bec;
+        --ivory: #fff8ec;
+        --gold: #ffcc81;
+        --edge: 1px solid #e8f0ff25;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #151c21;
+        font:
+          14px 'Segoe UI',
+          Arial,
+          sans-serif;
+        color: var(--ivory);
+        user-select: none;
+      }
+      canvas#world {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        outline: none;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+      }
+      button,
+      select {
+        background: none;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 13px;
+        min-height: 38px;
+        font-weight: 600;
+        transition:
+          background 0.13s,
+          color 0.13s;
+        white-space: nowrap;
+      }
+      button:hover,
+      select:hover {
+        background: #ffffff21;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--gold);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button svg {
+        width: 19px;
+        height: 19px;
+        display: block;
+        margin: auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      button.on,
+      .hot {
+        background: var(--gold);
+        color: #251d13;
+      }
+      .hot:hover,
+      button.on:hover {
+        background: #ffdfaf;
+      }
+      [hidden],
+      .hide .hud,
+      .hide #tips {
+        display: none !important;
+      }
+      .hud,
+      header,
+      footer,
+      .tools,
+      nav,
+      .dock,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pod {
+        background: var(--dark);
+        padding: 5px;
+        border: var(--edge);
+        border-radius: 13px;
+        box-shadow: 0 4px 20px #0003;
+        backdrop-filter: blur(14px);
+      }
+      header {
+        position: fixed;
+        top: 19px;
+        left: 22px;
+        right: 22px;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      header > * {
+        pointer-events: auto;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        text-shadow: 0 1px 8px #0008;
+        color: white;
+        padding: 0 12px 0 4px;
+        height: 49px;
+      }
+      .logo b {
+        letter-spacing: 3.3px;
+        font-weight: 750;
+        font-size: 18px;
+      }
+      .logo small {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 2.1px;
+        margin-top: 3px;
+        color: #ffebce;
+      }
+      .logo svg {
+        width: 36px;
+        height: 37px;
+        filter: drop-shadow(0 2px 5px #14111060);
+      }
+      nav {
+        gap: 3px;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      nav button.on {
+        background: #ede9df;
+        color: #151c20;
+      }
+      .tools button:not(.hot) {
+        padding: 0 10px;
+      }
+      #sound.off {
+        opacity: 0.68;
+      }
+      footer {
+        position: fixed;
+        bottom: 20px;
+        width: max-content;
+        max-width: 98vw;
+        left: 50%;
+        transform: translateX(-50%);
+        flex-direction: column;
+        gap: 10px;
+      }
+      .dock {
+        padding: 7px;
+        gap: 6px;
+      }
+      .dock button {
+        background: #ffffff10;
+        border: 1px solid #ffffff16;
+        min-width: 44px;
+        height: 44px;
+        font-size: 16px;
+      }
+      .dock button:hover {
+        background: #ffffff28;
+      }
+      .dock button.here {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .dock button.queued,
+      .dock button.down {
+        background: var(--gold);
+        color: var(--ink);
+      }
+      #floors {
+        display: flex;
+        gap: 6px;
+      }
+      #current {
+        min-width: 118px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 0 9px 0 8px;
+      }
+      #current b {
+        color: var(--gold);
+        font: 600 24px 'Segoe UI';
+        min-width: 23px;
+        text-align: center;
+      }
+      #current strong,
+      #current small {
+        display: block;
+      }
+      #current small {
+        font-size: 11px;
+        color: #c6d0d5;
+        margin-top: 2px;
+      }
+      .vline {
+        height: 27px;
+        width: 1px;
+        background: #ffffff29;
+        margin: 0 2px;
+      }
+      #tips,
+      #toast {
+        font-size: 12px;
+        background: #0c1116cd;
+        padding: 8px 14px;
+        border-radius: 20px;
+        text-align: center;
+        line-height: 1.5;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        top: 88px;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 92vw;
+        pointer-events: none;
+        color: #ffe1ac;
+        font-size: 14px;
+        box-shadow: 0 2px 9px #0002;
+      }
+      #show {
+        position: fixed;
+        right: 10px;
+        bottom: 10px;
+        opacity: 0;
+      }
+      .hide #show {
+        opacity: 0.38;
+      }
+      .hide #show:hover {
+        opacity: 1;
+      }
+      aside {
+        position: fixed;
+        top: 90px;
+        right: 22px;
+        width: 322px;
+        padding: 20px !important;
+        max-height: calc(100dvh - 113px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        z-index: 4;
+      }
+      h2 {
+        margin: 0;
+        font-size: 19px;
+        letter-spacing: -0.5px;
+      }
+      aside small,
+      .kicker {
+        font: bold 10px 'Segoe UI';
+        letter-spacing: 1.65px;
+        color: var(--gold);
+        text-transform: uppercase;
+      }
+      aside p {
+        line-height: 1.55;
+        color: #d5dbde;
+        font-size: 13px;
+        margin: 9px 0 15px;
+      }
+      aside label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 500;
+        font-size: 13px;
+        min-height: 44px;
+        gap: 8px;
+      }
+      aside .row {
+        justify-content: space-between;
+      }
+      aside hr {
+        border: 0;
+        border-top: var(--edge);
+        margin: 15px 0;
+      }
+      aside button,
+      select {
+        background: #ffffff12;
+      }
+      aside select {
+        padding: 0 9px;
+      }
+      option {
+        color: var(--ink);
+      }
+      input {
+        accent-color: var(--gold);
+      }
+      input[type='checkbox'] {
+        width: 18px;
+        height: 18px;
+      }
+      input[type='range'] {
+        width: 100%;
+        margin: 2px 0 8px;
+      }
+      .full {
+        width: 100%;
+        margin: 5px 0;
+      }
+      #readings,
+      #landing {
+        position: fixed;
+        left: 22px;
+        top: 90px;
+        display: block;
+        padding: 17px;
+        width: 218px;
+      }
+      #readings div:not(.row) {
+        display: flex;
+        justify-content: space-between;
+        line-height: 2.1;
+        font-size: 12px;
+        color: #c0cbd0;
+      }
+      #readings strong {
+        font-weight: 600;
+        color: white;
+        font-variant-numeric: tabular-nums;
+      }
+      #readings .kicker {
+        margin-bottom: 9px;
+        display: block;
+      }
+      #readings .row {
+        margin-top: 9px;
+      }
+      #readings button {
+        font-size: 12px;
+        flex: 1;
+        background: #ffffff12;
+        padding: 0 8px;
+      }
+      #readings button.on {
+        background: #fff2db;
+      }
+      #landing label {
+        display: block;
+        margin-bottom: 9px;
+      }
+      #landing select {
+        width: 100%;
+        margin-top: 7px;
+      }
+      #landing button {
+        background: #ffffff16;
+        flex: 1;
+      }
+      #landing button.on {
+        background: var(--gold);
+      }
+      #loading {
+        inset: 0;
+        position: fixed;
+        background: #141b20;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        letter-spacing: 1px;
+        z-index: 9;
+      }
+      #loading b {
+        font-size: 28px;
+        letter-spacing: 9px;
+        color: var(--gold);
+        margin: 12px 0;
+      }
+      #loading div {
+        font-size: 13px;
+        color: #cbd2da;
+        letter-spacing: 0;
+        max-width: 80vw;
+      }
+      #close {
+        min-height: 30px;
+        width: 30px;
+        padding: 0;
+        font-size: 20px;
+      }
+      #walk {
+        position: fixed;
+        left: 18px;
+        bottom: 100px;
+        display: none;
+      }
+      #walk button {
+        font-size: 22px;
+        touch-action: none;
+      }
+      @media (max-width: 1050px) {
+        header {
+          left: 12px;
+          right: 12px;
+          top: 12px;
+        }
+        .logo small {
+          display: none;
+        }
+        .logo b {
+          font-size: 16px;
+        }
+        .logo svg {
+          width: 28px;
+        }
+        button,
+        select {
+          padding: 0 9px;
+        }
+        nav {
+          position: static;
+          transform: none;
+        }
+        #readings,
+        #landing {
+          left: 12px;
+          top: 78px;
+        }
+        .tools {
+          gap: 1px;
+        }
+        .tools button:not(.hot) {
+          padding: 0 7px;
+        }
+      }
+      @media (max-width: 810px) {
+        .logo {
+          height: 38px;
+        }
+        .tools {
+          padding: 3px;
+        }
+        .tools button {
+          min-height: 32px;
+        }
+        nav {
+          position: fixed;
+          top: 61px;
+          left: 50%;
+          transform: translateX(-50%);
+          max-width: 98vw;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 0 10px;
+          min-height: 30px;
+        }
+        #toast {
+          top: 108px;
+          font-size: 12px;
+        }
+        #readings,
+        #landing {
+          left: 8px;
+          top: 110px;
+          width: 164px;
+          padding: 10px;
+        }
+        #readings div:not(.row) {
+          font-size: 11px;
+          line-height: 1.83;
+        }
+        #readings button {
+          padding: 0 4px;
+          min-height: 30px;
+          font-size: 11px;
+        }
+        #readings .kicker {
+          font-size: 9px;
+        }
+        #landing button {
+          min-height: 30px;
+        }
+        #landing select {
+          min-height: 30px;
+        }
+        #tips {
+          font-size: 11px;
+          padding: 6px 9px;
+          max-width: 93vw;
+        }
+        #current {
+          min-width: 88px;
+          gap: 5px;
+          font-size: 12px;
+          padding: 0;
+        }
+        footer {
+          bottom: max(9px, env(safe-area-inset-bottom));
+        }
+        .dock {
+          padding: 5px;
+          gap: 3px;
+        }
+        #floors {
+          gap: 3px;
+        }
+        .dock button {
+          padding: 0;
+          min-width: 36px;
+          height: 37px;
+          font-size: 14px;
+        }
+        aside {
+          right: 10px;
+          top: 62px;
+          max-height: calc(100dvh - 76px);
+          width: min(95vw, 322px);
+        }
+      }
+      @media (max-width: 530px) {
+        .dock {
+          width: 96vw;
+          justify-content: center;
+          gap: 4px;
+        }
+        .dock button {
+          min-width: 0;
+          flex: 1;
+        }
+        .vline {
+          margin: 0;
+        }
+        #floors {
+          flex: 6;
+        }
+        #current {
+          position: absolute;
+          bottom: 58px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: var(--dark);
+          border-radius: 8px;
+          padding: 3px 10px;
+          width: max-content;
+          gap: 5px;
+        }
+        #current b {
+          font-size: 17px;
+        }
+        #current strong,
+        #current small {
+          display: inline;
+          margin: 0 3px;
+        }
+        #tips {
+          display: none;
+        }
+        nav {
+          gap: 1px;
+        }
+        nav button {
+          padding: 0 7px;
+        }
+        .logo b {
+          letter-spacing: 2px;
+          font-size: 14px;
+        }
+      }
+      @media (pointer: coarse) {
+        #walk:not([hidden]) {
+          display: flex;
+        }
+      }
+      @media (max-height: 540px) {
+        header {
+          top: 6px;
+        }
+        .logo {
+          display: none;
+        }
+        nav {
+          position: static;
+          transform: none;
+        }
+        #tips {
+          display: none;
+        }
+        #readings,
+        #landing {
+          top: 62px;
+        }
+        footer {
+          bottom: 6px;
+        }
+        #readings div:not(.row) {
+          line-height: 1.45;
+        }
+        aside {
+          top: 5px;
+          max-height: 97vh;
+        }
+        #toast {
+          top: 56px;
+        }
+        #walk {
+          bottom: 64px;
+        }
+      }
+
+      #show {
+        pointer-events: none;
+      }
+      .hide #show {
+        pointer-events: auto;
+      }
+      #hideAll {
+        margin-left: 4px;
+      }
+      #gallery {
+        background: var(--dark);
+        border: var(--edge);
+        color: white;
+        margin-right: 4px;
+        border-radius: 10px;
+      }
+      #installation {
+        color: var(--gold);
+      }
+      #drawer {
+        width: min(360px, 95vw);
+        max-height: calc(100dvh - 102px);
+      }
+      #install label {
+        font-size: 14px;
+      }
+      #install input[type='number'],
+      #dest {
+        background: #090f13;
+        border: 1px solid #ffffff38;
+        border-radius: 8px;
+        padding: 9px 8px;
+        color: #ffe2b6;
+        font: 600 16px 'Segoe UI';
+        width: 82px;
+        text-align: center;
+        cursor: text;
+      }
+      #install input:invalid {
+        border-color: #ff834e;
+      }
+      #countText,
+      #active,
+      .summary {
+        border: var(--edge);
+        background: #fff1dd09;
+        padding: 11px 13px;
+        border-radius: 10px;
+        color: #ffe1ae;
+        line-height: 1.45;
+        margin: 9px 0 11px;
+        font-weight: 500;
+        font-size: 13px;
+      }
+      #install .row button {
+        flex: 1;
+      }
+      #picker {
+        backdrop-filter: blur(18px);
+        background: #10171bf9 !important;
+        position: fixed;
+        z-index: 3;
+        bottom: 96px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(417px, 96vw);
+        padding: 14px;
+        max-height: calc(100dvh - 198px);
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      #pickGrid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+      }
+      #pickGrid button {
+        border: 1px solid #ffffff23;
+        background: #ffffff0c;
+        padding: 0 4px;
+        height: 39px;
+      }
+      #pickGrid button:hover {
+        background: #ffffff25;
+      }
+      #pickGrid button.here {
+        color: var(--gold);
+        border-color: var(--gold);
+      }
+      #pickGrid button.queued {
+        background: var(--gold);
+        color: var(--ink);
+      }
+      #pickGrid button.ground {
+        box-shadow: inset 0 -3px #ffcd86;
+      }
+      #picker .row {
+        justify-content: space-between;
+        margin-bottom: 13px;
+      }
+      #picker .row button:not(.hot) {
+        font-size: 19px;
+        padding: 0 7px;
+      }
+      #dest {
+        width: 90px;
+        text-transform: uppercase;
+        min-width: 0;
+      }
+      #pickTitle {
+        flex: 1;
+      }
+      #pick {
+        min-width: 135px;
+        font-size: 14px;
+        color: var(--gold);
+      }
+      #speed {
+        font-size: 13px;
+        padding: 0 3px;
+        color: var(--gold);
+      }
+      #pickInfo {
+        font-size: 12px;
+        color: #dad7c8;
+        margin-top: 11px;
+      }
+      #floor {
+        white-space: nowrap;
+      }
+      #installNote {
+        color: #cbd2da;
+        font-size: 13px;
+        margin: 8px 0;
+      }
+      #intro {
+        margin-bottom: 11px;
+      }
+      #toolsLabel {
+        font-size: 12px;
+      }
+      #busy {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        display: grid;
+        place-items: center;
+        background: #0c1116b3;
+      }
+      #busy span {
+        padding: 23px 29px;
+        letter-spacing: 1px;
+      }
+      #readings section {
+        font-variant-numeric: tabular-nums;
+      }
+      #labelHover {
+        pointer-events: none;
+        position: fixed;
+        z-index: 3;
+        padding: 6px 11px;
+        background: #0d171eed;
+        border-radius: 6px;
+        color: #ffe3a9;
+        font-size: 12px;
+      }
+      #settings,
+      #install {
+        scroll-margin-top: 20px;
+      }
+      #status {
+        white-space: nowrap;
+      }
+      #floors {
+        flex: none !important;
+      }
+      #floors button {
+        padding: 0 8px;
+      }
+      .dock {
+        min-width: min(400px, 95vw);
+      }
+      #open,
+      #closeDoor {
+        min-width: 38px;
+      }
+      #quick {
+        display: flex;
+        gap: 5px;
+      }
+      #zoom {
+        position: fixed;
+        top: 87px;
+        left: 22px;
+      }
+      @media (max-width: 1190px) {
+        .logo small {
+          display: none;
+        }
+        .logo {
+          gap: 5px;
+          padding: 0;
+        }
+        header {
+          gap: 4px;
+        }
+        .tools button {
+          padding: 0 8px;
+        }
+        nav {
+          position: static;
+          transform: none;
+        }
+      }
+      @media (max-width: 900px) {
+        #toolsLabel {
+          display: none;
+        }
+        header {
+          top: 11px;
+          left: 10px;
+          right: 10px;
+        }
+        nav {
+          position: fixed;
+          top: 62px;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        #zoom {
+          top: 111px;
+          left: 10px;
+          font-size: 12px;
+        }
+        #drawer {
+          top: 63px;
+          max-height: calc(100dvh - 76px);
+        }
+        #readings,
+        #landing {
+          top: 114px;
+        }
+        #toast {
+          top: 116px;
+        }
+        .logo b {
+          font-size: 14px;
+        }
+        .tools button {
+          font-size: 12px;
+        }
+        #floors button {
+          padding: 0 5px;
+          min-width: 35px;
+        }
+        #pick {
+          min-width: 119px;
+        }
+      }
+      @media (max-width: 630px) {
+        #gallery {
+          padding: 0 9px;
+        }
+        .logo small,
+        .logo svg {
+          display: none;
+        }
+        .logo b {
+          font-size: 12px;
+          letter-spacing: 1px;
+        }
+        .tools {
+          gap: 0;
+        }
+        .tools button {
+          padding: 0 6px !important;
+        }
+        #floors {
+          flex: 1 !important;
+        }
+        #floors button {
+          padding: 0;
+          min-width: 0;
+          font-size: 13px;
+        }
+        #current {
+          position: absolute;
+          bottom: 58px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: var(--dark);
+          border-radius: 8px;
+          padding: 3px 10px;
+          width: max-content;
+          gap: 5px;
+        }
+        #current b {
+          font-size: 17px;
+        }
+        #current strong,
+        #current small {
+          display: inline;
+          margin: 0 3px;
+        }
+        #pick {
+          flex: 3;
+        }
+        #speed {
+          max-width: 44px;
+        }
+        #tips {
+          display: none;
+        }
+        #picker {
+          max-height: calc(100dvh - 219px);
+          bottom: 101px;
+        }
+        #pickGrid {
+          gap: 3px;
+        }
+        #pickGrid button {
+          font-size: 13px;
+        }
+        #readings {
+          width: 173px;
+        }
+        #walk {
+          bottom: 106px;
+        }
+        .dock {
+          width: 96vw;
+        }
+        #quick {
+          gap: 2px;
+        }
+        .dock button {
+          padding: 0;
+          min-width: 0;
+        }
+      }
+      @media (max-width: 475px) {
+        body.hosted .logo b {
+          display: none;
+        }
+        .tools button:not(.hot) {
+          padding: 0 6px !important;
+        }
+      }
+      @media (max-height: 540px) {
+        nav {
+          position: static;
+          transform: none;
+        }
+        .logo {
+          display: none;
+        }
+        body.hosted .logo {
+          display: flex;
+        }
+        body.hosted .logo > *:not(#gallery) {
+          display: none;
+        }
+        #picker {
+          top: 60px;
+          max-height: calc(100dvh - 125px);
+          bottom: auto;
+        }
+        #readings,
+        #landing,
+        #zoom {
+          top: 61px;
+        }
+        #zoom {
+          min-height: 28px;
+        }
+        #drawer {
+          top: 6px;
+          max-height: 97vh;
+        }
+        #toast {
+          top: 63px;
+        }
+        #walk {
+          bottom: 66px;
+        }
+      }
+      #intro {
+        color: #f4ebd9;
+      }
+      #config {
+        color: #e7e6df;
+      }
+      #kitLink {
+        display: block;
+        text-align: center;
+        margin-top: 10px;
+        color: #ffcc81;
+        text-decoration: underline;
+        padding: 8px;
+      }
+      #labelHover {
+        text-transform: capitalize;
+      }
+      @media (max-width: 400px) {
+        .tools {
+          padding: 2px;
+        }
+        .logo b {
+          font-size: 11px;
+        }
+        .dock {
+          gap: 3px;
+        }
+        #floors button {
+          font-size: 12px;
+        }
+        #open,
+        #closeDoor {
+          min-width: 28px;
+        }
+        .dock #speed {
+          min-width: 27px;
+        }
+        #gallery {
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 530px) {
+        #readings {
+          font-size: 11px;
+          width: 170px;
+          padding: 8px;
+        }
+        #readings div:not(.row) {
+          line-height: 1.29;
+        }
+        #readings button {
+          min-height: 27px;
+        }
+        #readings .row {
+          margin-top: 4px;
+        }
+      }
+
+      @media (max-width: 630px) {
+        .dock #open,
+        .dock #closeDoor,
+        .dock #speed {
+          flex: 0 0 36px;
+          min-width: 0;
+          padding: 0;
+        }
+        .dock #pick {
+          flex: 1;
+        }
+        .dock #floors {
+          flex: auto !important;
+          min-width: 0;
+        }
+        #floors button {
+          flex: 1 1 0;
+          padding: 0;
+          height: 42px;
+        }
+        .dock .vline {
+          display: none;
+        }
+      }
+      @media (max-width: 365px) {
+        .dock #open,
+        .dock #closeDoor,
+        .dock #speed {
+          flex-basis: 30px;
+        }
+        #pickGrid {
+          grid-template-columns: repeat(6, 1fr);
+        }
+      }
+      @media (max-width: 900px) and (max-height: 540px) {
+        #zoom {
+          top: 62px;
+        }
+        nav button {
+          min-height: 30px;
+          padding: 0 7px;
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 690px) and (max-height: 540px) {
+        body.hosted .logo {
+          display: block;
+        }
+        .tools #help,
+        .tools #sound {
+          display: none;
+        }
+        nav button {
+          padding: 0 5px;
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 544px) and (max-height: 540px) {
+        nav {
+          position: fixed;
+          top: 49px;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        #zoom,
+        #landing,
+        #readings {
+          top: 94px;
+        }
+        #picker {
+          top: 87px;
+          max-height: calc(100dvh - 150px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world" tabindex="0" aria-label="ASCEND interactive elevator"></canvas>
+    <div id="loading">
+      <b>ASCEND</b>
+      <div id="loadmsg">Assembling lift and landings…</div>
+    </div>
+    <header class="hud">
+      <div class="logo">
+        <button id="gallery" hidden title="Return to model library">‹ Gallery</button
+        ><svg viewBox="0 0 40 40" fill="none">
+          <path d="M3 32L19 5L35 32M10 32L19 17L28 32" stroke="#ffcd88" stroke-width="4" />
+          <path d="M15 34L19 27L23 34Z" fill="white" />
+        </svg>
+        <div><b>ASCEND</b><small>TRACTION / 01</small></div>
+      </div>
+      <nav class="pod" id="views"></nav>
+      <div class="tools pod">
+        <button id="installation" title="Change floors and finish">Floors</button
+        ><button id="sound" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9h4l5-5v16l-5-5H4zM17 8q4 4 0 8m3-11q6 7 0 14" />
+            <path id="mute" d="M3 3l18 18" stroke="#ffcb80" hidden />
+          </svg>
+        </button>
+        <button id="help" title="Instructions (H)" aria-label="Help">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 2M12 16.8v.1" />
+          </svg>
+        </button>
+        <button id="config" title="Settings and system tests" aria-label="Settings">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11" />
+            <circle cx="11" cy="6" r="2" />
+            <circle cx="17" cy="12" r="2" />
+            <circle cx="8" cy="18" r="2" />
+          </svg>
+        </button>
+        <button id="save" class="hot">↓ GLB</button>
+      </div>
+    </header>
+    <div class="hud pod" id="readings" hidden>
+      <span class="kicker">Live telemetry</span>
+      <section id="stats"></section>
+      <div class="row"><button id="follow">Follow</button><button id="all">Full shaft</button></div>
+    </div>
+    <div class="hud pod" id="landing" hidden>
+      <label
+        ><small class="kicker">View landing</small
+        ><select id="level"></select
+      ></label>
+      <div class="row"><button id="up">↑ Up</button><button id="dn">↓ Down</button></div>
+    </div>
+    <div class="hud pod" id="walk" hidden><button id="fw">↑</button><button id="bw">↓</button></div>
+    <button class="hud pod" hidden id="zoom">Zoom panel</button>
+    <div
+      class="hud"
+      id="picker"
+      hidden
+      style="display: block; background: var(--dark); border-radius: 14px; border: var(--edge)"
+    >
+      <form class="row" id="jump">
+        <span class="kicker" id="pickTitle">Destination</span>
+        <input
+          id="dest"
+          maxlength="3"
+          autocomplete="off"
+          placeholder="G"
+          aria-label="Floor number, G or basement"
+        />
+        <button class="hot" type="submit">Go</button
+        ><button id="dismiss" type="button" aria-label="Close destinations">×</button>
+      </form>
+      <div id="pickGrid"></div>
+      <div id="pickInfo"></div>
+    </div>
+    <div id="labelHover" hidden></div>
+    <div id="busy" hidden><span class="pod"></span></div>
+    <footer class="hud">
+      <div id="tips"></div>
+      <div class="dock pod">
+        <div id="current">
+          <b id="floor">G</b>
+          <div><strong id="place">Lobby</strong><small id="status">Open</small></div>
+        </div>
+        <div id="floors"></div>
+        <button id="pick" hidden>Choose floor</button><span class="vline"></span>
+        <button id="open" title="Open doors (O)" aria-label="Open doors">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18M8 6l-6 6 6 6M16 6l6 6-6 6" /></svg>
+        </button>
+        <button id="closeDoor" title="Close doors (C)" aria-label="Close doors">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18M3 6l6 6-6 6M21 6l-6 6 6 6" /></svg>
+        </button>
+        <button id="speed" aria-label="Playback speed" title="Simulation speed · Click to change">
+          1×
+        </button>
+      </div>
+    </footer>
+    <button class="pod" id="show" title="Show controls">Show</button>
+    <div id="toast" role="status" hidden></div>
+    <aside class="pod" id="drawer" hidden>
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button id="close">×</button>
+      </div>
+      <hr />
+      <section id="instructions">
+        <small>Build your elevator</small>
+        <p>
+          Use <b>Floors</b> to set upper floors, basements and finish. G is always included. Click
+          <b>Apply</b> to rebuild. Use <b>↓ GLB</b> to save the current installation.
+        </p>
+        <small>Take a ride</small>
+        <p>
+          Click a round button inside the car or use the floor strip. Select multiple floors to queue
+          stops. For taller buildings, use <b>Choose floor</b> to enter a destination such as B3, G or
+          37. Click <b>1×</b> to cycle playback up to 8×. Press <b>O</b> to reopen or <b>C</b> to close.
+          The light curtain holds the doors while you stand in the entrance.
+        </p>
+        <small>Move around</small>
+        <p>
+          Drag to look. Walk with <b>W A S D</b> or the touch arrows. Walk through the open doors and
+          turn around to call the lift. <b>Panel</b> puts every button within reach. <b>Cabin</b> returns
+          you to the car.
+        </p>
+        <small>From another floor</small>
+        <p>
+          Choose <b>Landing</b>, select a storey and press a hall arrow. The lift answers calls in its
+          direction of travel first. The bottom strip always selects destinations in the car.
+        </p>
+        <small>Inspect the mechanism</small>
+        <p>
+          Switch to Shaft or Drive. Drag to orbit, scroll to zoom. Use Settings to simulate an overload
+          or block the doorway. The bell is a local demonstration only.
+        </p>
+        <p>
+          <b>B / G / numbers</b> select floors. <b>V</b> looks out the back. <b>U</b> hides the
+          interface. <b>Esc</b> exits a close-up.
+        </p>
+      </section>
+      <section id="install">
+        <form id="building">
+          <small>Building layout</small>
+          <p id="intro">G is always included. Enter whole numbers.</p>
+          <label
+            >Above ground · 0–50<input
+              id="upper"
+              name="upper"
+              type="number"
+              min="0"
+              max="50"
+              step="1"
+              value="4"
+              required
+              inputmode="numeric"
+          /></label>
+          <label
+            >Basements · 0–10<input
+              id="below"
+              name="below"
+              type="number"
+              min="0"
+              max="10"
+              step="1"
+              value="1"
+              required
+              inputmode="numeric"
+          /></label>
+          <div id="countText" role="status"></div>
+          <label
+            >Finish<select id="style">
+              <option>Meridian</option>
+              <option>Industrial</option>
+              <option>Clinical</option>
+              <option>Weathered</option>
+            </select></label
+          >
+          <p id="installNote">Applying changes restarts the car at G.</p>
+          <div class="row">
+            <button type="button" id="default">Default</button
+            ><button type="submit" class="hot" id="apply">Apply</button>
+          </div>
+        </form>
+      </section>
+      <section id="settings">
+        <small>System tests</small>
+        <label>Payload <b id="kg">225 kg</b></label
+        ><input
+          type="range"
+          id="load"
+          min="0"
+          max="1200"
+          value="225"
+          step="25"
+          aria-label="Payload in kilograms"
+        />
+        <p id="loadmsg2"></p>
+        <label>Block light curtain<input id="beam" type="checkbox" /></label>
+        <label>Emergency lighting<input id="emerg" type="checkbox" /></label>
+        <label>Ventilation fan<input id="vent" type="checkbox" /></label>
+        <hr />
+        <button class="full" id="layoutLink">Change floors &amp; finish</button>
+        <button class="full" id="restart">Reset elevator</button>
+        <button class="full" id="hide">Hide interface · U</button>
+      </section>
+      <section id="files">
+        <small>glTF 2.0 · metres</small>
+        <div id="active"></div>
+        <button id="editFloors" class="full">Change floors &amp; finish</button>
+        <p>
+          Download the selected finish and number of stops. The complete system includes the car,
+          landings, lobbies, suspension and machinery.
+        </p>
+        <button id="fullGLB" class="full hot">↓ Complete elevator</button>
+        <button id="shaftGLB" class="full">↓ Elevator without lobbies</button>
+        <button id="cabGLB" class="full">↓ Cabin only</button>
+        <p>
+          The GLBs include a sample ride and door animation. Interactive controls run in the simulator.
+          Import the controller from the source kit for live dispatch.
+        </p>
+        <a
+          id="kitLink"
+          target="_blank"
+          rel="noopener"
+          href="https://github.com/mtsk-studio/3D-Models/tree/gallery/ascend"
+          >Controller &amp; source on GitHub ↗</a
+        >
+      </section>
+    </aside>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

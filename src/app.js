@@ -140,7 +140,13 @@ function card(m, i) {
   const meta = document.createElement('p')
   for (const label of [
     m.category,
-    m.rig === 'titan' ? 'Drive mode' : m.rig === 'haven' ? '4 versions' : 'GLB',
+    m.rig === 'ascend'
+      ? '2–61 stops'
+      : m.rig === 'titan'
+        ? 'Drive mode'
+        : m.rig === 'haven'
+          ? '4 versions'
+          : 'GLB',
     bytes(m),
   ]) {
     const part = document.createElement('span')
@@ -191,6 +197,9 @@ function render() {
           m.filename +
           ' GLB' +
           (m.rig ? ' rigged rig controls interactive special' : '') +
+          (m.rig === 'ascend'
+            ? ' elevator lift hall cabin floors ride building basement customizable shaft'
+            : '') +
           (m.rig === 'titan'
             ? ' industrial forklift truck warehouse pallet driving simulator equipment cab'
             : '') +
@@ -349,7 +358,7 @@ function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
-  $('#expand').hidden = m.rig === 'haven' || m.rig === 'titan'
+  $('#expand').hidden = ['haven', 'titan', 'ascend'].includes(m.rig)
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -457,6 +466,15 @@ async function route() {
   try {
     // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
     pending = new AbortController()
+    if (m.rig === 'ascend') {
+      expand(false)
+      $('#rig-panel').textContent = 'Preparing the elevator and floor controls…'
+      const { mountAscend } = await import('./ascend.js')
+      if (token !== revision) return
+      session = mountAscend(model, m, pending.signal, closeModel)
+      await session.ready
+      return
+    }
     if (m.rig === 'titan') {
       expand(false)
       $('#rig-panel').textContent = 'Preparing the forklift and controls…'
