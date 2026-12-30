@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "validate": "node tools/gallery.mjs",
     "format": "prettier --write src tools/*.mjs tools/thumbnail.js index.html vite.config.js package.json",
-    "test": "node --test tools/gallery.test.mjs tools/grip.test.mjs tools/aegis.test.mjs tools/pip.test.mjs tools/koyo.test.mjs tools/midnight.test.mjs tools/resolute.test.mjs tools/haven.test.mjs tools/titan.test.mjs src/titan/physicsTest.mjs src/titan/collisionTest.mjs ascend/unit.mjs ascend/ranges.mjs"
+    "test": "node --test tools/gallery.test.mjs tools/azura.test.mjs tools/grip.test.mjs tools/aegis.test.mjs tools/pip.test.mjs tools/koyo.test.mjs tools/midnight.test.mjs tools/resolute.test.mjs tools/haven.test.mjs tools/titan.test.mjs src/titan/physicsTest.mjs src/titan/collisionTest.mjs ascend/unit.mjs ascend/ranges.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",

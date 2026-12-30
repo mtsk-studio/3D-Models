@@ -60,6 +60,7 @@ async function assets(output) {
   for (const file of [
     'mark.svg',
     'THIRD-PARTY-NOTICES.txt',
+    'interactive/port-azura.html',
     'interactive/grip.html',
     'interactive/nightshift.html',
     'interactive/nocturne.html',
@@ -151,7 +152,7 @@ export async function generate({
       // An updated thumbnail can ship independently of the model.
       row.previewVersion = digest(result.preview).slice(0, 16)
       // The controls can change without a GLB revision, especially for touch fixes.
-      if (['grip', 'nightshift', 'nocturne'].includes(row.rig)) {
+      if (['grip', 'nightshift', 'nocturne', 'port-azura'].includes(row.rig)) {
         const html = await readFile(join(output, 'interactive', row.rig + '.html'))
         row.viewerVersion = digest(html).slice(0, 16)
       }

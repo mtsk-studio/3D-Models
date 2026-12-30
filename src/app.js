@@ -116,6 +116,7 @@ function renderCategories() {
   }
 }
 const cardLabels = {
+  'port-azura': 'City builder',
   grip: '20 clips',
   nightshift: 'Walk in',
   nocturne: 'Brew coffee',
@@ -123,7 +124,7 @@ const cardLabels = {
   titan: 'Drive mode',
   haven: '4 versions',
 }
-const immersiveRigs = ['nightshift', 'nocturne', 'grip']
+const immersiveRigs = ['nightshift', 'nocturne', 'grip', 'port-azura']
 function card(m, i) {
   const article = document.createElement('article')
   const open = document.createElement('a')
@@ -154,10 +155,14 @@ function card(m, i) {
   }
   caption.append(title, meta)
   if (m.rig) {
-    open.setAttribute('aria-label', 'View ' + m.name + ' in 3D with rig controls')
+    const azura = m.rig === 'port-azura'
+    open.setAttribute(
+      'aria-label',
+      azura ? 'Customize Port Azura in 3D' : 'View ' + m.name + ' in 3D with rig controls',
+    )
     const tag = document.createElement('span')
     tag.className = 'rig-tag'
-    tag.append(icon('SlidersHorizontal', 14), 'Rig controls')
+    tag.append(icon('SlidersHorizontal', 14), azura ? 'Customize city' : 'Rig controls')
     thumb.append(tag)
     caption.append(tag.cloneNode(true))
   }
@@ -175,6 +180,7 @@ function card(m, i) {
   download.download = m.filename
   download.title = 'Download ' + m.name + ' (.glb)'
   if (m.rig === 'haven') download.title = 'Download Haven · Occupied (.glb)'
+  if (m.rig === 'port-azura') download.title = 'Download Port Azura · Default island (.glb)'
   if (m.rig === 'grip') download.title = 'Download GRIP · Default pair with 20 clips (.glb)'
   download.setAttribute('aria-label', download.title)
   download.append(icon('Download', 19))

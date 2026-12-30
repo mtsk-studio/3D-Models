@@ -1,6 +1,6 @@
 // Load only the selected self-contained experience.
 export function mountInteractive(dialog, model, signal, closeModel) {
-  const channel = model.rig === 'grip' ? 'grip' : 'night'
+  const channel = ['grip', 'port-azura'].includes(model.rig) ? model.rig : 'night'
   const frame = document.createElement('iframe')
   frame.title = model.name
   frame.className = 'immersive-view'

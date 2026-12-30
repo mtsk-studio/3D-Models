@@ -1,5 +1,15 @@
 [
   {
+    "id": "port-azura",
+    "name": "Port Azura",
+    "category": "Architecture",
+    "rig": "port-azura",
+    "background": "#376a80",
+    "view": [24, 38],
+    "description": "Design a Mediterranean island city. Shape the coast, customize the houses and harbor, then walk inside the buildings and export your own city as a GLB.",
+    "hash": "ea1cf611f98671ba9361dabb8add6736c0e52f93d0f118e166bb3c0ef4450a8b"
+  },
+  {
     "id": "grip",
     "name": "GRIP First-Person Hands",
     "category": "Characters",
