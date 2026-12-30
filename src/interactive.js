@@ -1,10 +1,10 @@
 // Load only the selected self-contained experience.
-export function mountNightshift(dialog, model, signal, closeModel) {
+export function mountInteractive(dialog, model, signal, closeModel) {
+  const channel = model.rig === 'grip' ? 'grip' : 'night'
   const frame = document.createElement('iframe')
   frame.title = model.name
   frame.className = 'immersive-view'
   frame.style.visibility = 'hidden'
-  frame.allowFullscreen = true
   frame.allow = 'fullscreen'
   const url = new URL('./interactive/' + model.id + '.html', location.href)
   url.searchParams.set('gallery', model.version)
@@ -14,18 +14,18 @@ export function mountNightshift(dialog, model, signal, closeModel) {
     listener = (event) => {
       if (signal.aborted || event.origin !== location.origin || event.source !== frame.contentWindow)
         return
-      if (event.data === 'night:ready') {
+      if (event.data === channel + ':ready') {
         clearTimeout(timer)
         dialog.classList.add('immersive')
         frame.style.visibility = ''
         frame.contentWindow.focus()
         resolve()
-      } else if (event.data === 'night:exit') closeModel()
-      else if (event.data === 'night:error') reject(new Error('Store viewer unavailable'))
+      } else if (event.data === channel + ':exit') closeModel()
+      else if (event.data === channel + ':error') reject(new Error(model.name + ' viewer unavailable'))
     }
     window.addEventListener('message', listener)
     signal.addEventListener('abort', cancel, { once: true })
-    timer = setTimeout(() => reject(new Error('Store viewer timed out')), 180000)
+    timer = setTimeout(() => reject(new Error(model.name + ' viewer timed out')), 180000)
     frame.src = url.href
     dialog.append(frame)
   })

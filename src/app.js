@@ -115,6 +115,15 @@ function renderCategories() {
     $('#categories').append(btn)
   }
 }
+const cardLabels = {
+  grip: '20 clips',
+  nightshift: 'Walk in',
+  nocturne: 'Brew coffee',
+  ascend: '2–61 stops',
+  titan: 'Drive mode',
+  haven: '4 versions',
+}
+const immersiveRigs = ['nightshift', 'nocturne', 'grip']
 function card(m, i) {
   const article = document.createElement('article')
   const open = document.createElement('a')
@@ -138,21 +147,7 @@ function card(m, i) {
   const title = document.createElement('h2')
   title.textContent = m.name
   const meta = document.createElement('p')
-  for (const label of [
-    m.category,
-    m.rig === 'nightshift'
-      ? 'Walk in'
-      : m.rig === 'nocturne'
-        ? 'Brew coffee'
-        : m.rig === 'ascend'
-          ? '2–61 stops'
-          : m.rig === 'titan'
-            ? 'Drive mode'
-            : m.rig === 'haven'
-              ? '4 versions'
-              : 'GLB',
-    bytes(m),
-  ]) {
+  for (const label of [m.category, cardLabels[m.rig] ?? 'GLB', bytes(m)]) {
     const part = document.createElement('span')
     part.textContent = label
     meta.append(part)
@@ -180,6 +175,7 @@ function card(m, i) {
   download.download = m.filename
   download.title = 'Download ' + m.name + ' (.glb)'
   if (m.rig === 'haven') download.title = 'Download Haven · Occupied (.glb)'
+  if (m.rig === 'grip') download.title = 'Download GRIP · Default pair with 20 clips (.glb)'
   download.setAttribute('aria-label', download.title)
   download.append(icon('Download', 19))
   article.append(open, download)
@@ -362,7 +358,7 @@ function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
-  $('#expand').hidden = ['haven', 'titan', 'ascend', 'nightshift', 'nocturne'].includes(m.rig)
+  $('#expand').hidden = ['haven', 'titan', 'ascend', ...immersiveRigs].includes(m.rig)
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -470,12 +466,12 @@ async function route() {
   try {
     // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
     pending = new AbortController()
-    if (m.rig === 'nightshift' || m.rig === 'nocturne') {
+    if (immersiveRigs.includes(m.rig)) {
       expand(false)
       $('#rig-panel').textContent = 'Preparing the interactive model…'
-      const { mountNightshift } = await import('./nightshift.js')
+      const { mountInteractive } = await import('./interactive.js')
       if (token !== revision) return
-      session = mountNightshift(model, m, pending.signal, closeModel)
+      session = mountInteractive(model, m, pending.signal, closeModel)
       await session.ready
       return
     }

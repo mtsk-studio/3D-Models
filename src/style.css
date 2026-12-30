@@ -1203,24 +1203,24 @@ dd {
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  #model:not(.expanded) {
+  #model:not(.expanded):not(.immersive) {
     max-height: 96dvh;
   }
-  #model:not(.expanded) .viewer {
+  #model:not(.expanded):not(.immersive) .viewer {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 300px;
     height: 96dvh;
   }
-  #model:not(.expanded) .details {
+  #model:not(.expanded):not(.immersive) .details {
     background: white;
     overflow: auto;
     padding: 16px;
   }
-  #model:not(.expanded) .pager {
+  #model:not(.expanded):not(.immersive) .pager {
     float: none;
     margin: 0 0 15px;
   }
-  #model:not(.expanded) .stage {
+  #model:not(.expanded):not(.immersive) .stage {
     height: auto;
   }
   #model .close {

@@ -1,5 +1,15 @@
 [
   {
+    "id": "grip",
+    "name": "GRIP First-Person Hands",
+    "category": "Characters",
+    "rig": "grip",
+    "background": "#cfdbd8",
+    "view": [0, 45],
+    "description": "Customize a single hand or a pair, edit finger poses and preview 20 motions. Export a full animation library or one clip with its optional prop.",
+    "hash": "166cff33e12cca8c6db5d5e91cbc12c0f7401d44778d80db32d5a8b63ca2d7f8"
+  },
+  {
     "id": "nightshift",
     "name": "NIGHTSHIFT Convenience Store",
     "category": "Architecture",

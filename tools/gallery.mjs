@@ -60,6 +60,7 @@ async function assets(output) {
   for (const file of [
     'mark.svg',
     'THIRD-PARTY-NOTICES.txt',
+    'interactive/grip.html',
     'interactive/nightshift.html',
     'interactive/nocturne.html',
   ])
