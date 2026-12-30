@@ -141,6 +141,8 @@ export async function generate({
         continue
       }
       Object.assign(row, result.stats, { bytes: bytes.length })
+      // An updated thumbnail can ship independently of the model.
+      row.previewVersion = digest(result.preview).slice(0, 16)
       const caption = await captions.apply(row, json, hash, result.preview)
       if (caption !== 'provided')
         console.log(

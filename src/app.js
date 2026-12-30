@@ -72,7 +72,7 @@ const all = (s) => [...document.querySelectorAll(s)]
 all('[data-icon]').forEach((i) => i.replaceWith(icon(i.dataset.icon)))
 
 const file = (m) => './glb/' + m.id + '.glb?v=' + m.version
-const image = (m) => './previews/' + m.id + '.webp?v=' + m.version
+const image = (m) => './previews/' + m.id + '.webp?v=' + (m.previewVersion || m.version)
 const bytes = (m) =>
   m.bytes < 1e6 ? Math.round(m.bytes / 1000) + ' KB' : (m.bytes / 1e6).toFixed(2) + ' MB'
 const count = (v) => v.toLocaleString('en-US')
