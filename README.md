@@ -6,6 +6,14 @@
 
 A collection of [free GLB models](public/glb/) by **MTSK Studio**. [Explore the full gallery in 3D →](https://mtsk-studio.github.io/3D-Models/)
 
+### [NIGHTSHIFT Convenience Store](https://mtsk-studio.github.io/3D-Models/#/nightshift) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/nightshift.glb)
+
+Orbit the storefront and six parking bays, then select **Walk in** to start at the crosswalk. Walk with WASD, use E to open the fridges and pick up products, brew coffee and check out with Mira. Select **Controls** for the full guide and individual item exports.
+
+### [Nocturne E1 Coffee Machine](https://mtsk-studio.github.io/3D-Models/#/nocturne) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/nocturne.glb)
+
+Try the espresso and hot water controls with or without the glass. The separate GLB includes a five-second brewing animation. The live pouring controls and store physics run in the web viewers.
+
 ### [ASCEND Elevator](https://mtsk-studio.github.io/3D-Models/#/ascend) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/ascend.glb)
 
 Start with B, G and floors 1–4. Select **Floors** to build up to 50 upper floors and 10 basements, then **Apply**. Choose **↓ GLB** to save your complete installation, shaft or cabin. [Browse the controller and source](https://github.com/mtsk-studio/3D-Models/tree/gallery/ascend).
