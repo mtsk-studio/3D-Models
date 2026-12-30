@@ -6,6 +6,10 @@
 
 A collection of [free GLB models](public/glb/) by **MTSK Studio**. [Explore the full gallery in 3D →](https://mtsk-studio.github.io/3D-Models/)
 
+### [ASCEND Elevator](https://mtsk-studio.github.io/3D-Models/#/ascend) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/ascend.glb)
+
+Start with B, G and floors 1–4. Select **Floors** to build up to 50 upper floors and 10 basements, then **Apply**. Choose **↓ GLB** to save your complete installation, shaft or cabin. [Browse the controller and source](https://github.com/mtsk-studio/3D-Models/tree/gallery/ascend).
+
 ### [TITAN T30 Forklift](https://mtsk-studio.github.io/3D-Models/#/titan) · [Download GLB](https://github.com/mtsk-studio/3D-Models/raw/refs/heads/main/public/glb/titan.glb)
 
 Choose **Drive mode** to load and deliver a pallet from the driver's seat. Press **H** for controls. Open **Models** in the studio to download the forklift, individual assemblies, yard equipment, collision shapes and lower-detail versions.
