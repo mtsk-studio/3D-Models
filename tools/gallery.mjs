@@ -55,8 +55,14 @@ async function loadCached(path) {
   } catch {} // Regenerate incomplete caches after a cancelled build.
 }
 async function assets(output) {
-  for (const path of ['previews', 'glb']) await mkdir(join(output, path), { recursive: true })
-  for (const file of ['mark.svg', 'THIRD-PARTY-NOTICES.txt'])
+  for (const path of ['previews', 'glb', 'interactive'])
+    await mkdir(join(output, path), { recursive: true })
+  for (const file of [
+    'mark.svg',
+    'THIRD-PARTY-NOTICES.txt',
+    'interactive/nightshift.html',
+    'interactive/nocturne.html',
+  ])
     await copyFile(join('public', file), join(output, file))
 }
 const safe = (value) =>

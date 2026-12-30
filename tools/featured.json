@@ -1,5 +1,25 @@
 [
   {
+    "id": "nightshift",
+    "name": "NIGHTSHIFT Convenience Store",
+    "category": "Architecture",
+    "rig": "nightshift",
+    "background": "#35414c",
+    "view": [24, 20],
+    "description": "Orbit a modular market with six parking bays. Walk inside, pick up groceries, open the fridges, brew coffee and check out with the cashier.",
+    "hash": "b296d3be32f384adb02093d05f2247b1e0d0a8ec276ef1d6e7619bc44280a674"
+  },
+  {
+    "id": "nocturne",
+    "name": "Nocturne E1 Coffee Machine",
+    "category": "Appliances",
+    "rig": "nocturne",
+    "background": "#d4d9d6",
+    "view": [24, 20],
+    "description": "Inspect the bean hopper, pressure dial and twin spouts. Pour espresso or hot water with an optional glass. Includes a brewing animation.",
+    "hash": "f4ffcb372170b277537d6c39629a4008e79b249ebb18fd74897119c08ac9175a"
+  },
+  {
     "id": "ascend",
     "name": "ASCEND Elevator",
     "category": "Architecture",
