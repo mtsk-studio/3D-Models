@@ -155,6 +155,7 @@ export async function generate({
       if (['grip', 'nightshift', 'nocturne', 'port-azura'].includes(row.rig)) {
         const html = await readFile(join(output, 'interactive', row.rig + '.html'))
         row.viewerVersion = digest(html).slice(0, 16)
+        row.viewerBytes = html.byteLength
       }
       const caption = await captions.apply(row, json, hash, result.preview)
       if (caption !== 'provided')

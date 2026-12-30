@@ -144,11 +144,11 @@
             <img alt="" />
             <div id="transfer">
               <div class="transfer-label">
-                <span id="loaded-bytes"></span>
+                <span id="preparing" role="status"></span>
                 <strong id="percent"></strong>
               </div>
-              <progress id="progress" aria-label="Model download" value="0" max="1"></progress>
-              <span id="preparing" role="status" hidden>Preparing model…</span>
+              <progress id="progress" aria-label="Model loading progress" max="100"></progress>
+              <span id="loaded-bytes" hidden></span>
             </div>
             <div id="load-error" role="status" hidden>
               3D view unavailable. You can still download the GLB.

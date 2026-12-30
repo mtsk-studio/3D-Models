@@ -1,3 +1,4 @@
+import { paint } from '../src/loading.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { elevator, layout, pitch } from './controller.mjs'
@@ -21,7 +22,11 @@ function fail(e) {
   $('loadmsg').textContent =
     'Could not start the viewer. Please use WebGL 2 with hardware acceleration. ' + e.message
 }
-function main() {
+async function main() {
+  if (parent !== window) {
+    parent.postMessage('ascend:building', location.origin)
+    await paint()
+  }
   const renderer = new T.WebGLRenderer({
     canvas: world,
     antialias: true,
@@ -958,6 +963,10 @@ function main() {
   resize(false)
   inputs()
   refresh()
+  if (parent !== window) {
+    parent.postMessage('ascend:rendering', location.origin)
+    await paint()
+  }
   render(0, 0)
   $('loading').hidden = true
   document.body.dataset.ready = 'yes'
@@ -969,8 +978,4 @@ function main() {
     return true
   }
 }
-try {
-  main()
-} catch (e) {
-  fail(e)
-}
+main().catch(fail)

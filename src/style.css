@@ -717,6 +717,32 @@ dialog .close:focus:not(:focus-visible) {
   border-radius: 8px;
 }
 #preparing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+#transfer:not(.ready) #preparing::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border: 2px solid #e8e6f7;
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #preparing::before {
+    animation: loading-spin 0.8s linear infinite;
+  }
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#loaded-bytes {
   display: block;
   margin-top: 8px;
   color: var(--muted);

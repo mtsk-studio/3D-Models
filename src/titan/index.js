@@ -3,7 +3,8 @@ import shell from './shell.html?raw'
 
 import meta from './files.json'
 
-import { readGlb } from '../download.js'
+import { paint } from '../loading.js'
+import { readTransfer } from '../download.js'
 import { start } from './view.js'
 
 export function mountTitan(dialog, url, model, signal, progress, exit) {
@@ -15,10 +16,9 @@ export function mountTitan(dialog, url, model, signal, progress, exit) {
   async function loadScene() {
     const packed = model.packedBytes && typeof DecompressionStream !== 'undefined'
     const size = packed ? model.packedBytes : model.bytes
-    progress(0, size)
     const response = await fetch(packed ? './titan.bin?v=' + model.version : url, { signal })
-    const bytes = await readGlb(response, size, (loaded) => {
-      if (!signal.aborted) progress(loaded, size)
+    const bytes = await readTransfer(response, size, (loaded) => {
+      if (!signal.aborted) progress.bytes(loaded, size)
     })
     const base = packed ? await inflate(bytes) : bytes
     signal.throwIfAborted()
@@ -29,6 +29,9 @@ export function mountTitan(dialog, url, model, signal, progress, exit) {
   }
   async function ready() {
     const raw = await loadScene()
+    signal.throwIfAborted()
+    progress.stage(92, 'Building scene…')
+    await paint()
     signal.throwIfAborted()
     // An isolated document keeps driving input, fullscreen and styles local to TITAN.
     const opened = new Promise((resolve) => {
@@ -43,6 +46,7 @@ export function mountTitan(dialog, url, model, signal, progress, exit) {
     frame.style.visibility = 'hidden'
     await start(frame.contentWindow, raw, signal, exit)
     signal.throwIfAborted()
+    await progress.finish()
     dialog.classList.add('immersive')
     frame.style.visibility = ''
     frame.contentWindow.focus()

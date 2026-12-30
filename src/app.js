@@ -1,4 +1,5 @@
-import { readGlb, transferLabel } from './download.js'
+import { readTransfer } from './download.js'
+import { trackLoading, paint } from './loading.js'
 import './logo.js'
 import {
   createElement,
@@ -124,7 +125,7 @@ const cardLabels = {
   titan: 'Drive mode',
   haven: '4 versions',
 }
-const immersiveRigs = ['nightshift', 'nocturne', 'grip', 'port-azura']
+const immersiveRigs = ['ascend', 'nightshift', 'nocturne', 'grip', 'port-azura']
 function card(m, i) {
   const article = document.createElement('article')
   const open = document.createElement('a')
@@ -350,21 +351,23 @@ $('#copy').onclick = async () => {
     $('#copy-state').textContent = ''
   }, 3500)
 }
-function progress(loaded, total) {
-  const { amount, percent } = transferLabel(loaded, total)
+function showProgress({ value, label, amount }) {
   const bar = $('#progress')
-  bar.max = total
-  bar.value = loaded
-  bar.setAttribute('aria-valuetext', percent + ', ' + amount)
+  const percent = value == null ? '' : value + '%'
+  if (value == null) bar.removeAttribute('value')
+  else bar.value = value
+  bar.setAttribute('aria-valuetext', [label, percent, amount].filter(Boolean).join(' '))
+  $('#transfer').classList.toggle('ready', value === 100)
+  if ($('#preparing').textContent !== label) $('#preparing').textContent = label
+  $('#loaded-bytes').hidden = !amount
   $('#loaded-bytes').textContent = amount
   $('#percent').textContent = percent
-  $('#preparing').hidden = loaded !== total
 }
 function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
-  $('#expand').hidden = ['haven', 'titan', 'ascend', ...immersiveRigs].includes(m.rig)
+  $('#expand').hidden = ['haven', 'titan', ...immersiveRigs].includes(m.rig)
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -429,7 +432,6 @@ function details(m) {
   $('#placeholder img').src = image(m)
   $('#transfer').hidden = false
   $('#load-error').hidden = true
-  progress(0, m.bytes)
   $('#placeholder').hidden = false
   $('#controls').hidden = $('#tip').hidden = true
   $('#wire').setAttribute('aria-pressed', 'false')
@@ -472,21 +474,14 @@ async function route() {
   try {
     // Start the GLB and lazy viewer bundle together. Switching models cancels the stream.
     pending = new AbortController()
+    const { signal } = pending
+    const progress = trackLoading(signal, showProgress)
     if (immersiveRigs.includes(m.rig)) {
       expand(false)
       $('#rig-panel').textContent = 'Preparing the interactive model…'
       const { mountInteractive } = await import('./interactive.js')
       if (token !== revision) return
-      session = mountInteractive(model, m, pending.signal, closeModel)
-      await session.ready
-      return
-    }
-    if (m.rig === 'ascend') {
-      expand(false)
-      $('#rig-panel').textContent = 'Preparing the elevator and floor controls…'
-      const { mountAscend } = await import('./ascend.js')
-      if (token !== revision) return
-      session = mountAscend(model, m, pending.signal, closeModel)
+      session = mountInteractive(model, m, signal, progress, closeModel)
       await session.ready
       return
     }
@@ -495,7 +490,7 @@ async function route() {
       $('#rig-panel').textContent = 'Preparing the forklift and controls…'
       const { mountTitan } = await import('./titan/index.js')
       if (token !== revision) return
-      session = mountTitan(model, file(m), m, pending.signal, progress, closeModel)
+      session = mountTitan(model, file(m), m, signal, progress, closeModel)
       await session.ready
       return
     }
@@ -504,16 +499,14 @@ async function route() {
       $('#rig-panel').textContent = 'Preparing the apartment, room views and asset library…'
       const { mountHaven } = await import('./haven/index.js')
       if (token !== revision) return
-      session = mountHaven(model, file(m), m, pending.signal, progress, closeModel)
+      session = mountHaven(model, file(m), m, signal, progress, closeModel)
       await session.ready
       return
     }
     const [{ mount }, data, rig] = await Promise.all([
       import('./viewer.js'),
-      fetch(file(m), { signal: pending.signal }).then((response) =>
-        readGlb(response, m.bytes, (loaded) => {
-          if (revision === token) progress(loaded, m.bytes)
-        }),
+      fetch(file(m), { signal }).then((response) =>
+        readTransfer(response, m.bytes, (loaded) => progress.bytes(loaded, m.bytes)),
       ),
       m.rig === 'aegis'
         ? import('./aegis.js')
@@ -528,14 +521,16 @@ async function route() {
                 : null,
     ])
     if (token !== revision) return
-    pending = null
+    progress.stage(90, 'Preparing 3D scene…')
+    await paint()
+    signal.throwIfAborted()
     if (m.rig && !rig?.attachRig) throw Error('A newer viewer is required for these controls.')
     session = mount($('#viewport'), data, m.view, () => setRotation(false), fallback, {
       compression: m.compression,
       attachRig: rig?.attachRig,
     })
     await session.ready
-    if (token !== revision) return
+    await progress.finish()
     $('#placeholder').hidden = true
     $('#controls').hidden = $('#tip').hidden = false
   } catch (error) {

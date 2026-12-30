@@ -1,8 +1,8 @@
-// Pages can gzip a GLB. The browser returns decoded chunks, so use the original
+// Pages can gzip assets. The browser returns decoded chunks, so use the original
 // file size from the catalog, not the compressed Content-Length header.
-export async function readGlb(response, total, onProgress) {
-  if (!response.ok) throw Error('GLB request failed: HTTP ' + response.status)
-  const mismatch = () => Error('The GLB does not match its published size')
+export async function readTransfer(response, total, onProgress, kind = 'GLB') {
+  if (!response.ok) throw Error(kind + ' request failed: HTTP ' + response.status)
+  const mismatch = () => Error('The ' + kind + ' does not match its published size')
   if (!response.body?.getReader) {
     const data = await response.arrayBuffer()
     if (data.byteLength !== total) throw mismatch()

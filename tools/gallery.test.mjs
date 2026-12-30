@@ -8,7 +8,8 @@ import { mkdtemp, mkdir, readFile, writeFile, unlink, readdir, rm, rename } from
 import { execFileSync } from 'node:child_process'
 import { generate } from './gallery.mjs'
 import { discover, metadata, inspect, verifyGeometry } from './catalog.mjs'
-import { readGlb, transferLabel } from '../src/download.js'
+import { readTransfer, transferLabel } from '../src/download.js'
+import { trackLoading } from '../src/loading.js'
 import { createCaptioner } from './captions.mjs'
 
 test('A preview fills only missing fields, reuses good copy and reanalyzes changed bytes', async (t) => {
@@ -117,7 +118,7 @@ test('GLB progress follows decoded bytes, validates size and never rounds up to 
   })
   const response = new Response(body, { headers: { 'Content-Length': '3', 'Content-Encoding': 'gzip' } })
   const seen = []
-  const result = await readGlb(response, 5, (v) => seen.push(v))
+  const result = await readTransfer(response, 5, (v) => seen.push(v))
   assert.deepEqual(seen, [2, 3, 5])
   assert.deepEqual([...new Uint8Array(result)], [1, 2, 3, 4, 5])
   assert.equal(transferLabel(7713347, 7713348).percent, '99%')
@@ -125,13 +126,52 @@ test('GLB progress follows decoded bytes, validates size and never rounds up to 
   assert.equal(transferLabel(7713348, 7713348).percent, '100%')
   for (const total of [1, 3]) {
     await assert.rejects(
-      readGlb(new Response('12'), total, () => {}),
+      readTransfer(new Response('12'), total, () => {}),
       /published size/,
     )
   }
   await assert.rejects(
-    readGlb(new Response(null, { status: 404 }), 1, () => {}),
+    readTransfer(new Response(null, { status: 404 }), 1, () => {}),
     /404/,
+  )
+})
+
+test('Loading follows real transfers and setup stages, stops on navigation and reserves 100% for ready', async () => {
+  const controller = new AbortController()
+  const updates = []
+  const tracker = trackLoading(controller.signal, (step) => updates.push(step))
+  tracker.bytes(0, 2000000)
+  assert.equal(updates.length, 1)
+  assert.equal(updates[0].value, null)
+  tracker.bytes(1, 2000000)
+  tracker.bytes(1000000, 2000000)
+  assert.equal(updates.at(-1).amount, '1.00 MB / 2.00 MB')
+  tracker.bytes(2000000, 2000000)
+  tracker.stage(90, 'Building scene…')
+  tracker.stage(20, 'Late event')
+  assert.deepEqual(
+    updates.map(({ value }) => value),
+    [null, 1, 42, 85, 90],
+  )
+  controller.abort()
+  tracker.stage(96, 'Starting controls…')
+  assert.equal(updates.at(-1).value, 90)
+})
+
+test('Interactive HTML progress uses the decoded viewer size, including buffered responses', async () => {
+  const updates = []
+  const tracker = trackLoading(new AbortController().signal, (step) => updates.push(step))
+  const html = new TextEncoder().encode('<p>Loading…</p>')
+  await readTransfer(
+    { ok: true, arrayBuffer: async () => html.buffer },
+    html.byteLength,
+    (n) => tracker.bytes(n, html.byteLength),
+    'viewer',
+  )
+  assert.equal(updates.at(-1).value, 85)
+  await assert.rejects(
+    readTransfer(new Response(html), html.byteLength + 1, () => {}, 'viewer'),
+    /viewer does not match/,
   )
 })
 

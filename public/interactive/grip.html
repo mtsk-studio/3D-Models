@@ -273,7 +273,7 @@ body.cinema main{grid-template-columns:1fr}body.cinema aside{display:none}
 </dialog>
 <div role="status" id="toast" hidden></div>
 <script>
-if(window.parent!==window && new URLSearchParams(location.search).has('gallery')){
+if(window.parent!==window && (location.hash==='#gallery'||new URLSearchParams(location.search).has('gallery'))){
  document.body.classList.add('embedded')
  window.addEventListener('error',function onLoadError(){
    if(!document.body.dataset.ready)window.parent.postMessage('grip:error',location.origin)
