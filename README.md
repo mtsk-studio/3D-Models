@@ -28,6 +28,7 @@
 
 | Model | What you can do |
 | :--- | :--- |
+| [**XF-29A Kestrel** Fighter Jet](https://mtsk-studio.github.io/3D-Models/#/kestrel) | Orbit the aircraft and inspect its rig. Choose **Enter flight** to take off, fly with the mouse and land. [Download the kit or model](https://github.com/mtsk-studio/3D-Models/releases/tag/kestrel-v6). |
 | [**Port Azura** Island City](https://mtsk-studio.github.io/3D-Models/#/port-azura) | Shape the coast, customize homes and boats, walk the streets and export your own city as a GLB. |
 | [**GRIP** First-Person Hands](https://mtsk-studio.github.io/3D-Models/#/grip) | Choose skin tone, gloves and sleeves, pose each finger, and try 20 animations. |
 | [**NIGHTSHIFT** Convenience Store](https://mtsk-studio.github.io/3D-Models/#/nightshift) | Walk the aisles, rearrange products, brew coffee and pay at the register. |
