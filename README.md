@@ -4,7 +4,7 @@
   </a>
 </p>
 
-<p align="center">A live gallery of 3D models created with AI in <strong>Three.js</strong> and exported as <strong>GLB</strong> files.</p>
+<p align="center">A live gallery of 3D models created with AI in <strong>Three.js</strong> and <strong>Blender</strong>, exported as <strong>GLB</strong> files.</p>
 
 <p align="center">
   <a href="https://mtsk-studio.github.io/3D-Models/"><img src="assets/open-gallery.svg" width="208" alt="Open Gallery"></a>
@@ -28,6 +28,7 @@
 
 | Model | What you can do |
 | :--- | :--- |
+| [**Chiron Super Sport** Front Wheel](https://mtsk-studio.github.io/3D-Models/#/chiron-wheel) | Inspect 1,160 parts or run a floating brake simulation up to 440 km/h. [Download GLB · 64.71 MB](https://mtsk-studio.github.io/3D-Models/glb/chiron-wheel.glb) · [Model notes](chiron-wheel.md) |
 | [**XF-29A Kestrel** Fighter Jet](https://mtsk-studio.github.io/3D-Models/#/kestrel) | Orbit the aircraft and inspect its rig. Choose **Enter flight** to take off, fly with the mouse and land. [Download the kit or model](https://github.com/mtsk-studio/3D-Models/releases/tag/kestrel-v6). |
 | [**Port Azura** Island City](https://mtsk-studio.github.io/3D-Models/#/port-azura) | Shape the coast, customize homes and boats, walk the streets and export your own city as a GLB. |
 | [**GRIP** First-Person Hands](https://mtsk-studio.github.io/3D-Models/#/grip) | Choose skin tone, gloves and sleeves, pose each finger, and try 20 animations. |
