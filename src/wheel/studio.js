@@ -4,11 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from '../loading.js'
+import { axles, diameter } from './dynamics.js'
 import { shutter } from './shutter.js'
 import studioUrl from './studio.hdr?url'
 
 const V = (...a) => new T.Vector3(...a)
-const center = V(0, 0.3395, 0)
 const angles = {
   Studio: [-0.53, 0.21, 1],
   Face: [0, 0, 1],
@@ -43,8 +43,8 @@ function release(scene) {
 }
 
 // Rigid sets share one draw per finish on the test stand. The inspector
-// traverses the original 1,160 separate objects, including hidden tire layers.
-function batch(items, scene, shutter) {
+// traverses the original separate objects, including hidden tire layers.
+function batch(items, scene, shutter, center) {
   const packets = new Map()
   for (const item of items) {
     if (item.buried) continue
@@ -101,7 +101,10 @@ function batch(items, scene, shutter) {
   }
 }
 
-export async function createStudio(host, data, signal, redraw, pick, progress) {
+export async function createStudio(host, data, signal, redraw, pick, progress, position = 'front') {
+  const spec = axles[position]
+  const center = V(0, diameter(position) / 2, 0)
+  const caliper = 'Stationary ' + spec.pistons + ' piston brake'
   const hdr = await fetch(studioUrl, { signal })
   if (!hdr.ok) throw Error('Studio lighting unavailable')
   const lightmap = new HDRLoader().parse(await hdr.arrayBuffer())
@@ -124,7 +127,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
   const cam = new T.PerspectiveCamera(27, 1, 0.007, 16)
   cam.layers.enable(1)
   const controls = new OrbitControls(cam, r.domElement)
-  const exposure = shutter(r, scene, cam, center)
+  const exposure = shutter(r, scene, cam, center, position)
   const env = new T.DataTexture(
     lightmap.data,
     lightmap.width,
@@ -186,7 +189,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
       const idx = gltf.parser.associations.get(o)?.nodes
       if (idx != null) names.set(gltf.parser.json.nodes[idx].name, o)
     })
-    const named = (s) => names.get('SS20 • ' + s)
+    const named = (s) => names.get(spec.prefix + ' • ' + s)
     const ancestor = (o, p) => {
       for (; o; o = o.parent) if (o === p) return true
       return false
@@ -202,7 +205,9 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
       'Cage 1',
       'Cage 2',
     ].map(named)
-    const cal = named('Stationary eight piston brake')
+    const cal = named(caliper)
+    if (!wheel || !axle || !cal || !tire || Math.abs(axle.getWorldPosition(V()).y - center.y) > 0.0001)
+      throw Error('Unexpected wheel rig or axle center')
     const brakeClip = gltf.parser.json.animations.find((clip) => clip.name === 'Brake')
     const strokes = new Map()
     for (const c of brakeClip.channels) {
@@ -230,7 +235,15 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
           ancestor(o, named('Bolt set')) ||
           /^(Blade|Branch|Root|Recess|Hub) +\//.test(name))
       for (const mesh of meshes) {
-        if (mesh.material.name?.includes('Inner barrel')) mesh.material.envMapIntensity = 0.44
+        // The deep barrel sees less of the room than the exposed machined lip.
+        // Use a local reflection strength so the spokes keep their full contrast.
+        if (name.startsWith('Rim   /') && /Inner barrel|Noir profond/.test(mesh.material.name)) {
+          const finish = mesh.material.clone()
+          finish.envMap = map.texture
+          finish.envMapRotation.copy(scene.environmentRotation)
+          finish.envMapIntensity = finish.name.includes('Inner barrel') ? 0.13 : 0.24
+          mesh.material = finish
+        }
       }
       const part = {
         o,
@@ -262,7 +275,11 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
       ['Pressure sender', 'Pressure sensor'],
       ['Rotating disc and hub', 'Rotor & hub'],
       ['Cooling channels', 'Cooling vanes'],
-      ['Stationary eight piston brake', 'Caliper & guard'],
+      [caliper, 'Caliper & guard'],
+      ['Parking caliper', 'Parking brake'],
+      ['Parking pads', 'Parking pads'],
+      ['Parking actuator', 'Parking actuator'],
+      ['Parking carrier', 'Parking carrier'],
       ['Brake pads', 'Pads'],
       ['Pistons', 'Pistons'],
       ['Hydraulic fittings', 'Brake lines'],
@@ -297,7 +314,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
     }
     mixer.update(0)
     model.updateMatrixWorld(true)
-    const stand = batch(parts, scene, exposure)
+    const stand = batch(parts, scene, exposure, center)
     let testing = true,
       angle = 'Studio',
       selection = 'all',
@@ -327,7 +344,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
         for (const o of item.meshes) {
           clipped.set(o, o.material)
           o.material = o.material.clone()
-          o.material.clippingPlanes = [new T.Plane(V(-0.16, -1, 0).normalize(), 0.334 + h)]
+          o.material.clippingPlanes = [new T.Plane(V(-0.16, -1, 0).normalize(), center.y - 0.0055 + h)]
           o.material.side = T.DoubleSide
         }
       }
@@ -391,7 +408,9 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
       stand.wheel.visible = angle !== 'Brake'
       const point = focus ? focus.center : center.clone()
       if (!focus && spread) point.z += 0.492 * spread
-      const span = focus ? focus.size * 1.36 : (angle === 'Brake' ? 0.61 : 0.827) + spread * 0.48
+      const span = focus
+        ? focus.size * 1.36
+        : (angle === 'Brake' ? 0.61 : position === 'rear' ? 0.89 : 0.827) + spread * 0.48
       const dist = span / (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.min(1, cam.aspect * 0.955)
       controls.target.copy(point)
       cam.near = span < 0.1 ? 0.00012 : 0.003
@@ -414,7 +433,8 @@ export async function createStudio(host, data, signal, redraw, pick, progress) {
         ((!ancestor(p, axle) && !ancestor(p, cal)) ||
           ancestor(p, named('CV boot')) ||
           ancestor(p, named('Inboard drive')) ||
-          ancestor(p, named('Hydraulic fittings')))
+          ancestor(p, named('Hydraulic fittings')) ||
+          ancestor(p, named('Parking actuator')))
       return aim(rear ? 'Back' : 'Studio')
     }
     function resize() {

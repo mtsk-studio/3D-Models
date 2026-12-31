@@ -83,6 +83,9 @@ export async function generate({
 } = {}) {
   const output = join(out, 'public')
   const files = await discover(root, editorial)
+  // The rear GLB is an alternative in the same inspector. Keep both download URLs.
+  const front = files.find((f) => f.curated?.rig === 'chiron-wheel')
+  const rear = files.find((f) => f.id === front?.curated.rear?.id)
   const rows = [],
     rejected = [],
     report = []
@@ -100,6 +103,7 @@ export async function generate({
   }
   try {
     for (const file of files) {
+      if (file === rear) continue
       const bytes = await readFile(join(root, file.path))
       let parsed
       try {
@@ -157,6 +161,33 @@ export async function generate({
         const html = await readFile(join(output, 'interactive', row.rig + '.html'))
         row.viewerVersion = digest(html).slice(0, 16)
         row.viewerBytes = html.byteLength
+      }
+      if (file === front && rear) {
+        if (row.rig !== 'chiron-wheel') throw Error('Front wheel release does not match the inspector')
+        const data = await readFile(join(root, rear.path))
+        const version = digest(data)
+        if (version !== front.curated.rear.hash)
+          throw Error('Rear wheel release does not match the inspector')
+        const validated = await inspect(data)
+        const scene = await readModel(data)
+        const stats = measure(scene)
+        verifyGeometry(validated.json, stats)
+        if (!validated.json.animations?.some((a) => a.name === 'Parking brake'))
+          throw Error('Rear parking brake clip missing')
+        row.rear = {
+          id: rear.id,
+          filename: rear.id + '.glb',
+          bytes: data.length,
+          version: version.slice(0, 16),
+          ...stats,
+        }
+        await writeFile(join(output, 'glb', row.rear.filename), data)
+        report.push({
+          id: rear.id,
+          status: 'rear wheel option',
+          warnings: validated.warnings,
+          caption: 'provided',
+        })
       }
       if (row.rig === 'kestrel') Object.assign(row, await prepareKestrel(bytes, json, output))
       const caption = await captions.apply(row, json, hash, result.preview)
@@ -225,7 +256,7 @@ export async function generate({
   if (files.length && !rows.length)
     throw Error('No usable GLBs. The previous deployment will stay live.')
   // Remove just the generated files that no longer occur in the source tree.
-  const valid = new Set(rows.map((m) => m.id))
+  const valid = new Set(rows.flatMap((m) => (m.rear ? [m.id, m.rear.id] : [m.id])))
   for (const [dir, ext] of [
     ['glb', '.glb'],
     ['previews', '.webp'],

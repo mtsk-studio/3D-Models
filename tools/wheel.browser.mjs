@@ -16,6 +16,28 @@ const browser = await chromium.launch({
 })
 const page = await browser.newPage({ viewport: { width: 1360, height: 808 }, acceptDownloads: true })
 const errors = []
+let rearRequests = 0
+page.on('request', (req) => {
+  if (new URL(req.url()).pathname.endsWith('/chiron-wheel-rear.glb')) rearRequests++
+})
+async function axle(position) {
+  await $('[data-axle="' + position + '"]').click()
+  await $('.wh[data-axle="' + position + '"][aria-busy="false"]').waitFor({
+    state: 'visible',
+    timeout: 120000,
+  })
+  assert.equal(await $('.wh-positions [aria-pressed=true]').getAttribute('data-axle'), position)
+  assert.equal(await $('.wh-save').getAttribute('aria-label'), 'Download ' + position + ' wheel GLB')
+}
+async function download(name, hash) {
+  if (process.env.SKIP_DOWNLOAD) return
+  const [file] = await Promise.all([page.waitForEvent('download'), $('.wh-save').click()])
+  const buf = await readFile(await file.path())
+  assert.equal(file.suggestedFilename(), name)
+  assert.equal(createHash('sha256').update(buf).digest('hex'), hash)
+  console.log('Download verified', name, buf.length)
+  await file.delete()
+}
 page.setDefaultTimeout(60000)
 page.on('console', (m) => {
   if (m.type() === 'error' || /Cannot display/.test(m.text())) {
@@ -41,6 +63,9 @@ try {
   })
   await $('.wh-canvas canvas').waitFor({ state: 'visible', timeout: 120000 })
   console.log('Wheel ready', Date.now() - now, base)
+  assert.equal(rearRequests, 0)
+  assert.match(await $('.wh-why').textContent(), /Bugatti.*20″.*21″/)
+  assert(await $('.wh-why').isVisible())
   await snap('studio')
   assert.equal(await $('#wh-speed').innerText(), '0')
   assert(await $('.wh-stop').isDisabled())
@@ -68,6 +93,7 @@ try {
   console.log('Half pressure', await $('.wh-stats').innerText())
   assert.match(await $('.wh-stats').innerText(), /66\.0 m/)
   await snap('stop')
+  await $('.wh-why').waitFor({ state: 'hidden', timeout: 8500 })
   await $('.wh-stop').click()
   await page.waitForFunction(() => document.querySelector('#wh-speed')?.textContent === '100')
   await $('.wh-reset').click()
@@ -109,16 +135,45 @@ try {
   await page.setViewportSize({ width: 844, height: 390 })
   await $('[data-mode=test]').click()
   await snap('landscape')
-  if (!process.env.SKIP_DOWNLOAD) {
-    const [file] = await Promise.all([page.waitForEvent('download'), $('.wh-save').click()])
-    const buf = await readFile(await file.path())
-    assert.equal(file.suggestedFilename(), 'chiron-wheel.glb')
-    assert.equal(
-      createHash('sha256').update(buf).digest('hex'),
-      'c31970459c165d339cf7eeae7abdf29662d747e4328dfeea67fc6309c4c6d7f7',
-    )
-    console.log('Download verified', buf.length)
-  }
+  await download('chiron-wheel.glb', 'c31970459c165d339cf7eeae7abdf29662d747e4328dfeea67fc6309c4c6d7f7')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await $('.wh-reset').click()
+  await $('#wh-set').fill('440')
+  await axle('rear')
+  assert.equal(rearRequests, 1)
+  assert.equal(await $('#wh-rpm').innerText(), '3,284')
+  assert.equal(await $('.wh-id').innerText(), '355/25 ZR21')
+  await snap('rear-mobile')
+  await $('#wh-set').fill('100')
+  await $('.wh-stop').click()
+  await page.getByText('Stopped', { exact: true }).waitFor({ state: 'visible', timeout: 14000 })
+  assert.match(await $('.wh-stats').innerText(), /33\.0 m/)
+  await page.setViewportSize({ width: 1360, height: 808 })
+  await $('.wh-reset').click()
+  await snap('rear-wheel')
+  await download(
+    'chiron-wheel-rear.glb',
+    '36afd41cfe2a1468a92140bd5ecc49b85dee064e456e64c6d1828841a6a026dc',
+  )
+  await $('[data-mode=inspect]').click()
+  assert.equal(await list.count(), 1234)
+  await $('.wh-select select').selectOption('Parking caliper')
+  assert((await list.count()) > 80)
+  await snap('parking')
+  await $('.wh-select select').selectOption('Pistons')
+  assert.equal(await list.count(), 24)
+  await snap('six')
+  await $('.wh-select select').selectOption('section')
+  await snap('rear-cut')
+  await $('.wh-all').click()
+  await $('#wh-split').fill('80')
+  await snap('rear-split')
+  await $('.wh-select select').selectOption('Parking actuator')
+  await axle('front')
+  assert.equal(await list.count(), 1160)
+  assert.equal(await $('.wh-select select').inputValue(), 'all')
+  assert.equal(await $('.wh-save').getAttribute('download'), 'chiron-wheel.glb')
+  console.log('Wheel switching, RPM and part groups passed')
   await $('[data-action=back]').click()
   await $('.wh').waitFor({ state: 'detached' })
   await page.setViewportSize({ width: 1320, height: 800 })

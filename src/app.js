@@ -151,7 +151,11 @@ function card(m, i) {
   const title = document.createElement('h2')
   title.textContent = m.name
   const meta = document.createElement('p')
-  for (const label of [m.category, cardLabels[m.rig] ?? 'GLB', bytes(m)]) {
+  for (const label of [
+    m.category,
+    m.rear ? 'Front & rear' : (cardLabels[m.rig] ?? 'GLB'),
+    m.rear ? '2 GLBs' : bytes(m),
+  ]) {
     const part = document.createElement('span')
     part.textContent = label
     meta.append(part)
@@ -185,6 +189,8 @@ function card(m, i) {
   download.href = file(m)
   download.download = m.filename
   download.title = 'Download ' + m.name + ' (.glb)'
+  if (m.rig === 'chiron-wheel')
+    download.title = 'Download Chiron front wheel (.glb) · Open viewer for rear'
   if (m.rig === 'haven') download.title = 'Download Haven · Occupied (.glb)'
   if (m.rig === 'port-azura') download.title = 'Download Port Azura · Default island (.glb)'
   if (m.rig === 'grip') download.title = 'Download GRIP · Default pair with 20 clips (.glb)'
@@ -492,7 +498,7 @@ async function route() {
       $('#rig-panel').textContent = 'Opening wheel inspector…'
       const { mountWheel } = await import('./wheel/index.js')
       if (token !== revision) return
-      session = mountWheel(model, file(m), m, signal, progress, closeModel)
+      session = mountWheel(model, file, m, signal, progress, closeModel)
       await session.ready
       return
     }

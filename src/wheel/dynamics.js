@@ -1,9 +1,17 @@
 // The speed display is the equivalent road speed at the nominal free radius.
-// Source for 285/30 ZR20, 440 km/h and full-brake stopping distances:
+// Source for 285/30 ZR20 and 355/25 ZR21, 440 km/h and full-brake stopping distances:
 // https://bugatti-newsroom.imgix.net/6673edce31d99cf64fc74087/211122_BU_Chiron%20Super%20Sport_ENG.pdf
-export const circumference = Math.PI * (20 * 0.0254 + 2 * 0.285 * 0.3)
+export const axles = {
+  front: { label: 'Front', inches: 20, width: 285, aspect: 30, prefix: 'SS20', pistons: 'eight' },
+  rear: { label: 'Rear', inches: 21, width: 355, aspect: 25, prefix: 'SS21', pistons: 'six' },
+}
+export function diameter(key) {
+  const { inches, width, aspect } = axles[key]
+  return inches * 0.0254 + (2 * width * aspect) / 100000
+}
+export const circumference = Math.PI * diameter('front')
 export const maxSpeed = 440
-export const toRPM = (kmh) => ((kmh / 3.6) * 60) / circumference
+export const toRPM = (kmh, axle = 'front') => ((kmh / 3.6) * 60) / (Math.PI * diameter(axle))
 
 // Interpolate reciprocal deceleration with respect to v². The integral of
 // v/a(v) over each speed interval matches the corresponding distance increment.
@@ -43,6 +51,9 @@ function stop(v) {
   return measure(v, bands.find((b) => v <= b.end) ?? bands.at(-1))
 }
 export class WheelBench {
+  constructor(axle = 'front') {
+    this.axle = axle
+  }
   velocity = 0
   turns = 0
   braking = false
@@ -55,7 +66,7 @@ export class WheelBench {
     return this.velocity * 3.6
   }
   get rpm() {
-    return toRPM(this.speed)
+    return toRPM(this.speed, this.axle)
   }
   setSpeed(kmh) {
     this.velocity = Math.max(0, Math.min(maxSpeed, kmh)) / 3.6
@@ -95,6 +106,6 @@ export class WheelBench {
         this.braking = false
       }
     }
-    this.turns = (this.turns + meters / circumference) % 1
+    this.turns = (this.turns + meters / (Math.PI * diameter(this.axle))) % 1
   }
 }

@@ -3,7 +3,7 @@ import * as T from 'three'
 // Short virtual exposure. Project the wheel plane into screen space to sample
 // along the spoke arc. The alpha mask separates the fixed caliper and upright.
 // This changes appearance only. Mechanics integrate actual elapsed time.
-export function shutter(renderer, scene, camera, center) {
+export function shutter(renderer, scene, camera, center, position) {
   const capturing = { value: false }
   const enabled = renderer.extensions.has('EXT_color_buffer_float')
   const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
@@ -113,7 +113,18 @@ export function shutter(renderer, scene, camera, center) {
         return
       }
       camera.updateMatrixWorld()
-      const z = brakeOnly ? 0.016 : camera.position.z > 0 ? 0.112 : -0.1
+      const z =
+        position === 'rear'
+          ? brakeOnly
+            ? 0.0315
+            : camera.position.z > 0
+              ? 0.157
+              : -0.14
+          : brakeOnly
+            ? 0.016
+            : camera.position.z > 0
+              ? 0.112
+              : -0.1
       project(z)
       uniforms.arc.value = ((rpm * 2 * Math.PI) / 60 / 740) * T.MathUtils.smoothstep(oblique, 0.28, 0.6)
       renderer.getDrawingBufferSize(dims)

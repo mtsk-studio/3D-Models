@@ -14,8 +14,8 @@ import {
 } from 'lucide'
 import { createElement } from 'lucide'
 import { readTransfer } from '../download.js'
-import { paint } from '../loading.js'
-import { WheelBench, maxSpeed } from './dynamics.js'
+import { paint, trackLoading } from '../loading.js'
+import { axles, WheelBench, maxSpeed } from './dynamics.js'
 import { createStudio } from './studio.js'
 import './wheel.css'
 
@@ -36,21 +36,30 @@ const shapes = {
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const spec =
   'https://bugatti-newsroom.imgix.net/6673edce31d99cf64fc74087/211122_BU_Chiron%20Super%20Sport_ENG.pdf'
-export function mountWheel(dialog, url, meta, signal, progress, closeModel) {
+export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
   const root = document.createElement('section')
   root.className = 'immersive-view wh'
   root.style.visibility = 'hidden'
-  root.setAttribute('aria-label', 'Chiron Super Sport front wheel')
+  const variants = { front: meta, rear: meta.rear }
+  root.setAttribute('aria-label', 'Chiron Super Sport wheels')
   root.innerHTML = `
  <div class="wh-bar">
   <button type="button" data-action="back" aria-label="Back to library"><i data-symbol="ArrowLeft"></i><span>Library</span></button>
-  <h2>Chiron Super Sport <span>Wheel</span></h2>
-  <a class="wh-save" download="chiron-wheel.glb" aria-label="Download wheel GLB"><i data-symbol="Download"></i><span>Download </span>GLB <small>${(meta.bytes / 1e6).toFixed(2)} MB</small></a>
+  <h2>Chiron Super Sport <span>Wheels</span></h2>
+  <a class="wh-save" download="chiron-wheel.glb" aria-label="Download wheel GLB"><i data-symbol="Download"></i><span>Download </span><b>Front</b> GLB <small>${(meta.bytes / 1e6).toFixed(2)} MB</small></a>
  </div>
  <div class="wh-work">
  <div class="wh-scene">
   <div class="wh-canvas"></div>
-  <div class="wh-id">Front left <span></span> 285/30 ZR20</div>
+  <div class="wh-axle">
+    <div class="wh-positions" role="group" aria-label="Wheel position">
+      <button type="button" data-axle="front" aria-pressed="true">Front <span>20″</span></button>
+      <button type="button" data-axle="rear" aria-pressed="false">Rear <span>21″</span></button>
+    </div>
+    <span class="wh-id"></span>
+  </div>
+  <div class="wh-why" role="status" hidden>Bugatti specifies 20″ front wheels and wider 21″ rears.</div>
+  <div class="wh-loading" role="status" hidden><div><p></p><progress max="100" aria-label="Loading wheel"></progress><button type="button" hidden>Try again</button></div></div>
   <button class="wh-reset" title="Reset wheel and camera" aria-label="Reset wheel and camera"><i data-symbol="RotateCcw"></i></button>
   <div class="wh-views" role="group" aria-label="Camera views">
     <button data-angle="Studio" aria-pressed="true"><i data-symbol="Box"></i>Studio</button>
@@ -85,6 +94,7 @@ export function mountWheel(dialog, url, meta, signal, progress, closeModel) {
    </div>
    <details class="wh-info">
     <summary><i data-symbol="Info"></i>How the test works</summary>
+    <p>Bugatti specifies 10 × 20-inch rims with 285/30 ZR20 tires at the front and 13.5 × 21-inch rims with 355/25 ZR21 tires at the rear.</p>
     <p>This floating wheel shows equivalent road speed. RPM uses the nominal tire diameter. Apply the brake once to stop, or release it to hold the current speed.</p>
     <p>Full pressure follows Bugatti’s published stopping distances through 400 km/h. Higher speeds are estimates. Lower pressure scales the deceleration. This simulation omits tire slip, heat and brake fade.</p>
     <a href="${spec}" target="_blank" rel="noopener">Technical specifications <i data-symbol="ArrowUpRight"></i></a>
@@ -115,7 +125,27 @@ export function mountWheel(dialog, url, meta, signal, progress, closeModel) {
       }),
     )
   $('[data-action="back"]').onclick = closeModel
-  $('.wh-save').href = url
+  const save = $('.wh-save'),
+    notice = $('.wh-why'),
+    loader = $('.wh-loading'),
+    retry = loader.querySelector('button')
+  const options = all('[data-axle]')
+  if (!meta.rear) $('.wh-positions').hidden = true
+  let switching = false,
+    noteTimer
+  function showSelection(position) {
+    const info = variants[position],
+      { label, width, aspect, inches } = axles[position]
+    save.href = file(info)
+    save.download = info.filename
+    save.setAttribute('aria-label', 'Download ' + position + ' wheel GLB')
+    save.querySelector('b').textContent = label
+    save.querySelector('small').textContent = (info.bytes / 1e6).toFixed(2) + ' MB'
+    $('.wh-id').textContent = width + '/' + aspect + ' ZR' + inches
+    root.dataset.axle = position
+    for (const b of options) b.setAttribute('aria-pressed', String(position === b.dataset.axle))
+  }
+  showSelection('front')
   dialog.append(root)
   const bench = new WheelBench()
   let studio,
@@ -386,6 +416,7 @@ export function mountWheel(dialog, url, meta, signal, progress, closeModel) {
   }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.stopPropagation()
+    if (switching || !studio) return
     if (
       e.key === 'Escape' &&
       mode === 'inspect' &&
@@ -395,35 +426,120 @@ export function mountWheel(dialog, url, meta, signal, progress, closeModel) {
       group('all')
     }
   })
-  async function open() {
-    const data = await readTransfer(await fetch(url, { signal }), meta.bytes, (n) =>
-      progress.bytes(n, meta.bytes, 'Loading wheel…'),
-    )
-    signal.throwIfAborted()
-    progress.stage(89, 'Preparing wheel…')
-    await paint()
-    signal.throwIfAborted()
-    studio = await createStudio($('.wh-canvas'), data, signal, redraw, pick, progress)
-    if (signal.aborted) {
-      studio.dispose()
-      return
-    }
-    for (const [id, label] of studio.groups) select.append(new Option(label, id))
-    meters()
-    await progress.finish()
-    dialog.classList.add('immersive')
-    root.style.visibility = ''
-    active = true
-    studio.resize()
-    view('Studio')
-    $('.wh-canvas canvas').focus({ preventScroll: true })
+  function hideNote() {
+    clearTimeout(noteTimer)
+    notice.hidden = true
   }
+  function busy(flag) {
+    switching = flag
+    loader.hidden = !flag
+    root.setAttribute('aria-busy', String(flag))
+    for (const btn of options) btn.disabled = flag
+    for (const el of all('.wh-side,.wh-canvas,.wh-reset,.wh-views')) el.inert = flag || !studio
+  }
+  async function open(position, initial = false) {
+    if (switching || signal.aborted || (!initial && position === bench.axle && studio)) return
+    hideNote()
+    active = false
+    cancelAnimationFrame(frame)
+    frame = 0
+    busy(true)
+    retry.hidden = true
+    const meter = loader.querySelector('progress')
+    meter.hidden = false
+    const msg = loader.querySelector('p')
+    const report = initial
+      ? progress
+      : trackLoading(signal, ({ value, label }) => {
+          set(msg, label)
+          if (value == null) meter.removeAttribute('value')
+          else meter.value = value
+        })
+    const info = variants[position]
+    const oldGroup = select.value
+    try {
+      const data = await readTransfer(await fetch(file(info), { signal }), info.bytes, (n) =>
+        report.bytes(n, info.bytes, 'Loading ' + position + ' wheel…'),
+      )
+      signal.throwIfAborted()
+      report.stage(89, 'Preparing ' + position + ' wheel…')
+      await paint()
+      signal.throwIfAborted()
+      // Keep the previous model usable on a failed transfer. Release its GPU
+      // resources before decoding a second set of high resolution maps.
+      studio?.dispose()
+      studio = null
+      choices = []
+      selected = null
+      list.replaceChildren()
+      const next = await createStudio($('.wh-canvas'), data, signal, redraw, pick, report, position)
+      if (signal.aborted) {
+        next.dispose()
+        return
+      }
+      studio = next
+      bench.axle = position
+      showSelection(position)
+      select.replaceChildren()
+      for (const [id, label] of studio.groups) select.append(new Option(label, id))
+      studio.mode(mode)
+      if (mode === 'inspect') {
+        const id = studio.groups.has(oldGroup) ? oldGroup : 'all'
+        group(id, true)
+        if (id === 'all' || id === 'brakes') view(angle)
+        else highlight(studio.aimGroup(id))
+      } else view(angle)
+      meters()
+      await report.finish()
+      signal.throwIfAborted()
+      dialog.classList.add('immersive')
+      root.style.visibility = ''
+      busy(false)
+      active = true
+      last = performance.now()
+      studio.resize()
+      redraw()
+      if (initial) {
+        $('.wh-canvas canvas').focus({ preventScroll: true })
+        if (meta.rear) {
+          notice.hidden = false
+          noteTimer = setTimeout(hideNote, 7000)
+        }
+      }
+    } catch (error) {
+      if (signal.aborted) return
+      if (initial) throw error
+      busy(false)
+      loader.hidden = false
+      meter.hidden = true
+      set(msg, 'Couldn’t load the ' + position + ' wheel.')
+      retry.hidden = false
+      retry.onclick = () => open(position)
+      if (studio) {
+        // Allow the selected axle button to dismiss the failed switch.
+        active = true
+        last = performance.now()
+        redraw()
+      }
+    }
+  }
+  for (const btn of options)
+    btn.onclick = () => {
+      const position = btn.dataset.axle
+      if (studio && position === bench.axle) {
+        loader.hidden = true
+        return
+      }
+      open(position)
+    }
   return {
-    ready: open(),
+    ready: open('front', true),
     dispose() {
+      hideNote()
       active = false
       cancelAnimationFrame(frame)
       studio?.dispose()
+      studio = null
       root.remove()
       dialog.classList.remove('immersive')
     },

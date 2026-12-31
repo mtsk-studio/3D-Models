@@ -58,3 +58,22 @@ test('Brake input varies stopping time and distance, with release and reapplicat
   w.setSpeed(100)
   assert(!w.finished && !w.braking)
 })
+
+test('Each axle advances by its own circumference at the same road speed', () => {
+  const front = new WheelBench(),
+    rear = new WheelBench('rear')
+  for (const wheel of [front, rear]) wheel.setSpeed(440)
+  assert.equal(Math.round(front.rpm), 3438)
+  assert.equal(Math.round(rear.rpm), 3284)
+  for (const [wheel, d] of [
+    [front, 0.679],
+    [rear, 0.7109],
+  ]) {
+    wheel.advance(0.5)
+    assert(Math.abs(wheel.turns - ((((440 / 3.6) * 0.5) / (Math.PI * d)) % 1)) < 1e-8)
+    wheel.setSpeed(400)
+    wheel.toggle()
+    wheel.advance(20)
+    assert(Math.abs(wheel.distance - 520) < 0.001)
+  }
+})
