@@ -13,7 +13,7 @@
 | Service pistons | 8 | 6 |
 | Separate mesh nodes | 1,160 | 1,234 |
 | Triangles | 1,507,182 | 1,543,774 |
-| File size | 64,707,172 bytes | 69,588,344 bytes |
+| File size | 55,571,708 bytes | 60,355,824 bytes |
 
 The inspector loads **Front** and **Rear** together and keeps both ready. Switch axles without another model request. The download button follows your selection. Each GLB is complete on its own.
 
@@ -37,7 +37,11 @@ The [manufacturer’s technical sheet](https://bugatti-newsroom.imgix.net/6673ed
 
 The viewer uses lossless compression and shares identical data between wheels on compatible browsers. Each library build checks that decompression restores every byte. Browsers without stream decompression load the full files.
 
-Both GLBs embed their textures. Each includes Roll, Steer, Brake, Index badge, Withdraw bolts, Remove badge, Remove wheel and Separate tire. Steer is centered at 0.5 seconds for inspection. Other clips start at their neutral setting. The rear GLB also includes a separate Parking brake clip. Each clip spans one second. The on-screen brake test uses the service brakes.
+Both GLBs embed lossless WebP textures. Use an importer with `EXT_texture_webp` support, such as Blender 5.2 or the library’s Three.js viewer. `KHR_materials_anisotropy` adds a directional sheen to the machined friction track where supported. The gallery caches the versioned wheel streams locally when browser storage permits.
+
+The brake discs have a 2,048 px friction texture and 1,024 px normal and roughness maps. The machined faces use planar shading around the drill bevels. The viewer uses visibility maps baked from each assembly to keep the caliper’s shadow stationary and the spoke shadows moving with the wheel. The exact wear pattern and optical properties are artistic estimates.
+
+Both wheels have separate animation clips. Each includes Roll, Steer, Brake, Index badge, Withdraw bolts, Remove badge, Remove wheel and Separate tire. Steer is centered at 0.5 seconds for inspection. Other clips start at their neutral setting. The rear GLB also includes a separate Parking brake clip. Each clip spans one second. The on-screen brake test uses the service brakes.
 
 The rear study features a revised lower caliper shield, retaining hardware, machined spoke edges and molded sidewalls. Spoke profiles, hidden mechanical parts, connector locations and tire construction are visual estimates. Reinforcement cords are grouped into runs. The geometry is intended for visualization.
 
