@@ -117,6 +117,7 @@ function renderCategories() {
   }
 }
 const cardLabels = {
+  'chiron-wheel': 'Brake test',
   kestrel: 'Flight mode',
   'port-azura': 'City builder',
   grip: '20 clips',
@@ -164,7 +165,10 @@ function card(m, i) {
     )
     const tag = document.createElement('span')
     tag.className = 'rig-tag'
-    tag.append(icon('SlidersHorizontal', 14), azura ? 'Customize city' : 'Rig controls')
+    tag.append(
+      icon('SlidersHorizontal', 14),
+      azura ? 'Customize city' : m.rig === 'chiron-wheel' ? 'Test wheel' : 'Rig controls',
+    )
     thumb.append(tag)
     caption.append(tag.cloneNode(true))
   }
@@ -207,6 +211,9 @@ function render() {
           (m.rig ? ' rigged rig controls interactive special' : '') +
           (m.rig === 'ascend'
             ? ' elevator lift hall cabin floors ride building basement customizable shaft'
+            : '') +
+          (m.rig === 'chiron-wheel'
+            ? ' wheel tire tyre hypercar brake test rpm michelin automotive car rim'
             : '') +
           (m.rig === 'kestrel'
             ? ' xf29a airplane aircraft pilot plane flying simulator runway mouse '
@@ -371,7 +378,7 @@ function details(m) {
   model.classList.toggle('has-rig', Boolean(m.rig))
   $('#rig-panel').replaceChildren()
   $('#show-rig').hidden = !m.rig
-  $('#expand').hidden = ['haven', 'titan', 'kestrel', ...immersiveRigs].includes(m.rig)
+  $('#expand').hidden = ['chiron-wheel', 'haven', 'titan', 'kestrel', ...immersiveRigs].includes(m.rig)
   $('#rig-views').replaceChildren()
   $('#stats').hidden = $('#desc').hidden = false
   $('#index').textContent = sequence.indexOf(m) + 1 + ' / ' + sequence.length
@@ -480,6 +487,15 @@ async function route() {
     pending = new AbortController()
     const { signal } = pending
     const progress = trackLoading(signal, showProgress)
+    if (m.rig === 'chiron-wheel') {
+      expand(false)
+      $('#rig-panel').textContent = 'Opening wheel inspector…'
+      const { mountWheel } = await import('./wheel/index.js')
+      if (token !== revision) return
+      session = mountWheel(model, file(m), m, signal, progress, closeModel)
+      await session.ready
+      return
+    }
     if (m.rig === 'kestrel') {
       expand(false)
       $('#rig-panel').textContent = 'Opening the aircraft inspector…'

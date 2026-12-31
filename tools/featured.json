@@ -1,5 +1,15 @@
 [
   {
+    "id": "chiron-wheel",
+    "name": "Chiron Super Sport Wheel",
+    "category": "Vehicles",
+    "rig": "chiron-wheel",
+    "background": "#344054",
+    "view": [-29, 11],
+    "description": "Inspect the Bugatti Chiron Super Sport front-left wheel, isolate individual parts and try a simulated brake test at up to 440 km/h.",
+    "hash": "c31970459c165d339cf7eeae7abdf29662d747e4328dfeea67fc6309c4c6d7f7"
+  },
+  {
     "id": "kestrel",
     "name": "XF-29A Kestrel",
     "category": "Aviation",

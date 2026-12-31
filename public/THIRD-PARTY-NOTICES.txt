@@ -600,3 +600,16 @@ https://github.com/dimforge/rapier.js
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+Chiron Super Sport Wheel
+
+MTSK Studio made this independent, AI-assisted Blender study. Bugatti, EB and Michelin marks identify the subject. No affiliation or endorsement is implied. The model license does not grant trademark rights. Inboard details and tire construction are illustrative.
+
+The studio environment uses Small Hangar 01 from Poly Haven (CC0), reduced for web use.
+https://polyhaven.com/a/small_hangar_01
+The card render also uses Concrete Floor 02 from Poly Haven (CC0).
+https://polyhaven.com/a/concrete_floor_02
+https://polyhaven.com/license
+
+Dimensions and braking references come from Bugatti's Chiron Super Sport technical specifications.
+https://bugatti-newsroom.imgix.net/6673edce31d99cf64fc74087/211122_BU_Chiron%20Super%20Sport_ENG.pdf
