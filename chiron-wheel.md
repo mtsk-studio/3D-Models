@@ -15,19 +15,27 @@
 | Triangles | 1,507,182 | 1,543,774 |
 | File size | 64,707,172 bytes | 69,588,344 bytes |
 
-Choose **Front** or **Rear** in the same viewer. The download button follows your selection. Only the front model loads on first visit.
+The inspector loads **Front** and **Rear** together and keeps both ready. Switch axles without another model request. The download button follows your selection. Each GLB is complete on its own.
 
 MTSK Studio built this independent, AI-assisted study in Blender. Drag to orbit, use the wheel or pinch to zoom, and right-drag to pan. In **Parts**, pick an assembly or search for a component. Double-click the model to isolate a visible piece. On touchscreens, tap a piece in Parts mode. Choose **Tire cutaway** to see the illustrative tire construction.
+
+Use **Explode** on the full wheel to separate the bearing, rotor, brake hardware, rim, fasteners and tire layers along the axle. For a closer look, choose **Brake & hub** or **Tire**, then move the slider. The spacing is illustrative and some fasteners travel together. Return the slider to zero to reassemble the parts.
 
 ## Brake test
 
 Choose a speed and brake pressure. **Apply brake** starts a timed stop. **Release brake** holds the current speed. The wheel floats in the viewer. No ground deformation is baked into the download.
 
-Speed is road-equivalent. The wheel RPM readout uses each tire’s nominal diameter and assumes no slip or tire growth. At 440 km/h the front wheel turns at about 3,438 RPM and the rear at 3,284 RPM.
+Set a speed to hear synthesized tire contact and road noise. Braking adds pad friction that varies with speed and pressure. The speaker button mutes both sounds. The viewer has no engine audio.
+
+Wheel RPM equals road speed in metres per second multiplied by 60 and divided by the nominal tire circumference. At 440 km/h the front wheel turns at about 3,438 RPM and the rear at 3,284 RPM. These are calculated speeds assuming no slip or tire growth. Bugatti’s [dynamometer report](https://newsroom.bugatti.com/press-releases/bugatti-chiron-super-sport-producing-1618-ps-on-the-dynamometer) describes more than 50 revolutions per second at 420 km/h.
+
+Axle rotation follows elapsed time and distance, including during a stop. On supported GPUs, a simulated camera shutter blurs the rotating spokes and tread while keeping the caliper stationary. A display samples discrete frames, so the spokes can sometimes appear to slow or reverse.
 
 The [manufacturer’s technical sheet](https://bugatti-newsroom.imgix.net/6673edce31d99cf64fc74087/211122_BU_Chiron%20Super%20Sport_ENG.pdf) gives full-pressure stop distances of 33, 124, 270 and 520 m from 100, 200, 300 and 400 km/h respectively. The viewer interpolates between those points and holds the endpoint deceleration above 400 km/h. Lower pressure scales the modeled deceleration proportionally. Elapsed times and partial-pressure results are simulated. There is no tire slip, heat or brake fade model. These values are for the visual demonstration only.
 
 ## Asset details
+
+The viewer uses lossless compression and shares identical data between wheels on compatible browsers. Each library build checks that decompression restores every byte. Browsers without stream decompression load the full files.
 
 Both GLBs embed their textures. Each includes Roll, Steer, Brake, Index badge, Withdraw bolts, Remove badge, Remove wheel and Separate tire. Steer is centered at 0.5 seconds for inspection. Other clips start at their neutral setting. The rear GLB also includes a separate Parking brake clip. Each clip spans one second. The on-screen brake test uses the service brakes.
 
