@@ -47,6 +47,7 @@ function release(scene) {
 // traverses the original separate objects, including hidden tire layers.
 function batch(items, scene, shutter, center) {
   const packets = new Map()
+  const transform = new T.Matrix4()
   for (const item of items) {
     if (item.buried) continue
     for (const o of item.meshes) {
@@ -66,7 +67,8 @@ function batch(items, scene, shutter, center) {
           geos: [],
         })
       const geo = o.geometry.clone()
-      geo.applyMatrix4(o.matrixWorld).translate(-center.x, -center.y, -center.z)
+      transform.makeTranslation(-center.x, -center.y, -center.z).multiply(o.matrixWorld)
+      geo.applyMatrix4(transform)
       packets.get(id).geos.push(geo)
     }
   }
@@ -178,7 +180,7 @@ export async function createStudio(stage, data, signal, redraw, pick, progress, 
     release(model)
     signal.throwIfAborted()
   }
-  progress.stage(position === 'front' ? 88 : 94, 'Organizing wheel parts…')
+  if (position === 'rear') progress.stage(91, 'Organizing wheel parts…')
   await paint()
   if (signal.aborted) {
     release(model)
@@ -282,6 +284,10 @@ export async function createStudio(stage, data, signal, redraw, pick, progress, 
           finish.envMap = map.texture
           finish.envMapRotation.copy(scene.environmentRotation)
           finish.envMapIntensity = finish.name.includes('Inner barrel') ? 0.13 : 0.24
+          if (finish.name.includes('Inner barrel')) {
+            finish.roughness = Math.max(0.42, finish.roughness)
+            finish.envMapIntensity = 0.075
+          }
           mesh.material = finish
         }
       }
@@ -366,6 +372,37 @@ export async function createStudio(stage, data, signal, redraw, pick, progress, 
     const exploded = explodedView(named)
     let extent = exploded.bounds(parts, center)
     const stand = batch(parts, scene, exposure, center)
+    // Both rigs use the same pair of occlusion channels as the mesh in
+    // Blender. The caliper stays still while the wheel/spoke field rotates.
+    const trackRotation = { value: new T.Vector2(1, 0) }
+    const obstruction = { value: new T.Vector2(1, 1) }
+    scene.traverse((o) => {
+      const m = o.material
+      if (!m?.aoMap || !m.name.includes('Carbon ceramic')) return
+      m.customProgramCacheKey = () => 'chiron-friction-track'
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.trackRotation = trackRotation
+        shader.uniforms.obstruction = obstruction
+        shader.fragmentShader =
+          'uniform vec2 trackRotation, obstruction;\n' +
+          shader.fragmentShader.replace(
+            '#include <aomap_fragment>',
+            `
+            vec2 uvTrack = vAoMapUv - .5;
+            vec2 uvBody = mat2(trackRotation.x,-trackRotation.y,trackRotation.y,trackRotation.x)*uvTrack+.5;
+            float spokeVisibility = texture2D(aoMap,vAoMapUv).r;
+            float brakeVisibility = texture2D(aoMap,uvBody).g;
+            float cavity = mix(1.,pow(max(.035,spokeVisibility),1.07),obstruction.x)
+                        * mix(1.,pow(max(.03,brakeVisibility),1.68),obstruction.y);
+            reflectedLight.indirectDiffuse *= cavity;
+            reflectedLight.indirectSpecular *= cavity;
+            reflectedLight.directDiffuse *= cavity;
+            reflectedLight.directSpecular *= cavity;
+          `,
+          )
+      }
+    })
+    let brakeVisible = true
     let testing = true,
       angle = 'Studio',
       spread = 0,
@@ -416,6 +453,13 @@ export async function createStudio(stage, data, signal, redraw, pick, progress, 
       model.updateMatrixWorld(true)
     }
     function pose(turns, brake, split) {
+      const phase = phaseAngle(turns)
+      trackRotation.value.set(Math.cos(phase), Math.sin(phase))
+      const seated = 1 - T.MathUtils.smoothstep(split, 0, 0.19)
+      obstruction.value.set(
+        (testing ? stand.wheel.visible : visible === parts) ? seated : 0,
+        testing || brakeVisible ? seated : 0,
+      )
       if (testing) {
         stand.pose(turns, brake)
         return
@@ -435,6 +479,7 @@ export async function createStudio(stage, data, signal, redraw, pick, progress, 
       focus = null
       visible = typeof value === 'string' ? members(value) : [value]
       extent = value === 'section' ? null : exploded.bounds(visible, center)
+      brakeVisible = value === 'all' || value === 'brakes'
       wheel.visible = true
       const on = new Set(visible)
       for (const part of parts) for (const m of part.meshes) m.visible = on.has(part)
@@ -559,7 +604,7 @@ export async function createStudio(stage, data, signal, redraw, pick, progress, 
     observer = new ResizeObserver(resize)
     observer.observe(host)
     resize()
-    progress.stage(position === 'front' ? 91 : 97, 'Lighting the wheels…')
+    if (position === 'rear') progress.stage(97, 'Lighting the wheels…')
     await paint()
     signal.throwIfAborted()
     await r.compileAsync(scene, cam)

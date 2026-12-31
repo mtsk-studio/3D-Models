@@ -88,11 +88,11 @@ export function transferSize(meta) {
   return meta.streamBytes && typeof DecompressionStream === 'function' ? meta.streamBytes : meta.bytes
 }
 
-export async function fetchModel(url, meta, signal, onProgress, base) {
+export async function fetchModel(url, meta, signal, onProgress, base, streamFetch = fetch) {
   if (meta.streamBytes && typeof DecompressionStream === 'function') {
     const path = './stream/' + meta.id + '.bin?v=' + (meta.streamVersion || meta.version)
     try {
-      const response = await fetch(path, { signal })
+      const response = await streamFetch(path, { signal })
       if (!response.ok || !response.body) throw Error('Stream unavailable')
       let received = 0
       const count = new TransformStream({

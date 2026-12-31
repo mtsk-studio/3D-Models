@@ -216,7 +216,7 @@ try {
   await page.setViewportSize({ width: 844, height: 390 })
   await $('[data-mode=test]').click()
   await snap('landscape')
-  await download('chiron-wheel.glb', 'c31970459c165d339cf7eeae7abdf29662d747e4328dfeea67fc6309c4c6d7f7')
+  await download('chiron-wheel.glb', '8a5965e8ae4b75ec3ef406b4fab52b512a3efbc1d9919f0d26b7ec14e64e676c')
   await page.setViewportSize({ width: 390, height: 844 })
   await $('.wh-reset').click()
   await $('#wh-set').fill('440')
@@ -235,7 +235,7 @@ try {
   await snap('rear-wheel')
   await download(
     'chiron-wheel-rear.glb',
-    '36afd41cfe2a1468a92140bd5ecc49b85dee064e456e64c6d1828841a6a026dc',
+    'beeb3356fbd380ee639c9f8d8670bc0070b0b2d7bf120697f8f7f1ce2a18e5cf',
   )
   await $('[data-mode=inspect]').click()
   assert.equal(await list.count(), 1234)

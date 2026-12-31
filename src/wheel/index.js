@@ -15,8 +15,6 @@ import {
   VolumeX,
 } from 'lucide'
 import { createElement } from 'lucide'
-import { fetchModel, transferSize } from '../download.js'
-import { paint } from '../loading.js'
 import { axles, WheelBench, maxSpeed } from './dynamics.js'
 import { tireAudio } from './audio.js'
 import { createStage, createStudio } from './studio.js'
@@ -41,7 +39,7 @@ const shapes = {
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const spec =
   'https://bugatti-newsroom.imgix.net/6673edce31d99cf64fc74087/211122_BU_Chiron%20Super%20Sport_ENG.pdf'
-export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
+export function mountWheel(dialog, file, meta, signal, progress, closeModel, pending) {
   const root = document.createElement('section')
   root.className = 'immersive-view wh'
   root.style.visibility = 'hidden'
@@ -473,38 +471,19 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
   async function open() {
     root.setAttribute('aria-busy', 'true')
     const positions = meta.rear ? ['front', 'rear'] : ['front']
-    const total = positions.reduce((n, p) => n + transferSize(variants[p]), 0)
-    const loaded = { front: 0, rear: 0 },
-      pending = {}
-    for (const p of positions) {
-      const info = variants[p]
-      pending[p] = fetchModel(
-        file(info),
-        info,
-        signal,
-        (n) => {
-          loaded[p] = n
-          progress.bytes(loaded.front + loaded.rear, total, 'Loading wheels…')
-        },
-        pending.front,
-      )
-    }
-    // Download together, parse in sequence to bound temporary decoder memory.
-    const values = await Promise.all(Object.values(pending))
-    signal.throwIfAborted()
-    progress.stage(86, 'Preparing wheels…')
-    await paint()
-    signal.throwIfAborted()
+    // Begin HDR filtering and canvas setup while the models are in transit.
     stage = await createStage($('.wh-canvas'), signal)
     if (signal.aborted) {
       stage.dispose()
       return
     }
     for (const position of positions) {
+      const data = await pending[position]
       delete pending[position]
+      signal.throwIfAborted()
       const next = await createStudio(
         stage,
-        values.shift(),
+        data,
         signal,
         redraw,
         pick,

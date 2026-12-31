@@ -1,3 +1,4 @@
+import { loadWheels } from './wheel/transfer.js'
 import { fetchModel, transferSize } from './download.js'
 import { trackLoading, paint } from './loading.js'
 import './logo.js'
@@ -505,9 +506,11 @@ async function route() {
       expand(false)
       progress.stage(null, 'Loading wheels…')
       $('#rig-panel').textContent = 'Loading wheels…'
-      const { mountWheel } = await import('./wheel/index.js')
+      const bundle = import('./wheel/index.js')
+      const wheels = loadWheels(m, file, signal, progress)
+      const { mountWheel } = await bundle
       if (token !== revision) return
-      session = mountWheel(model, file, m, signal, progress, closeModel)
+      session = mountWheel(model, file, m, signal, progress, closeModel, wheels)
       await session.ready
       return
     }

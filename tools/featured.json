@@ -4,14 +4,14 @@
     "name": "Chiron Super Sport Wheels",
     "rear": {
       "id": "chiron-wheel-rear",
-      "hash": "36afd41cfe2a1468a92140bd5ecc49b85dee064e456e64c6d1828841a6a026dc"
+      "hash": "beeb3356fbd380ee639c9f8d8670bc0070b0b2d7bf120697f8f7f1ce2a18e5cf"
     },
     "category": "Vehicles",
     "rig": "chiron-wheel",
     "background": "#344054",
     "view": [-29, 11],
     "description": "Compare the Bugatti Chiron Super Sport’s 20-inch front and 21-inch rear wheels. Inspect individual parts, test braking up to 440 km/h and download either GLB.",
-    "hash": "c31970459c165d339cf7eeae7abdf29662d747e4328dfeea67fc6309c4c6d7f7"
+    "hash": "8a5965e8ae4b75ec3ef406b4fab52b512a3efbc1d9919f0d26b7ec14e64e676c"
   },
   {
     "id": "kestrel",
