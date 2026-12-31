@@ -1,6 +1,6 @@
 // Pages can gzip assets. The browser returns decoded chunks, so use the original
 // file size from the catalog, not the compressed Content-Length header.
-export async function readTransfer(response, total, onProgress, kind = 'GLB') {
+export async function readTransfer(response, total, onProgress, kind = 'GLB', chunks) {
   if (!response.ok) throw Error(kind + ' request failed: HTTP ' + response.status)
   const mismatch = () => Error('The ' + kind + ' does not match its published size')
   if (!response.body?.getReader) {
@@ -22,6 +22,7 @@ export async function readTransfer(response, total, onProgress, kind = 'GLB') {
       }
       bytes.set(value, loaded)
       loaded += value.byteLength
+      chunks?.(bytes, loaded)
       if (loaded < total) onProgress(loaded)
     }
   } finally {
@@ -88,7 +89,16 @@ export function transferSize(meta) {
   return meta.streamBytes && typeof DecompressionStream === 'function' ? meta.streamBytes : meta.bytes
 }
 
-export async function fetchModel(url, meta, signal, onProgress, base, streamFetch = fetch) {
+export async function fetchModel(
+  url,
+  meta,
+  signal,
+  onProgress,
+  base,
+  streamFetch = fetch,
+  chunks,
+  onFallback,
+) {
   if (meta.streamBytes && typeof DecompressionStream === 'function') {
     const path = './stream/' + meta.id + '.bin?v=' + (meta.streamVersion || meta.version)
     try {
@@ -107,11 +117,14 @@ export async function fetchModel(url, meta, signal, onProgress, base, streamFetc
         new Response(stream),
         meta.bytes + (meta.tableBytes || 0),
         () => {},
+        'GLB',
+        chunks,
       )
       if (received !== meta.streamBytes) throw Error('Unexpected stream size')
       return restoreModel(data, meta, base ? new Uint8Array(await base) : null)
     } catch (error) {
       signal.throwIfAborted()
+      onFallback?.()
       // A stale cache or missing compression support must not block the GLB.
       console.warn('Falling back to ' + meta.filename, error)
     }

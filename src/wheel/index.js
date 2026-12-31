@@ -478,6 +478,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel, pen
       return
     }
     for (const position of positions) {
+      const images = pending[position].images
       const data = await pending[position]
       delete pending[position]
       signal.throwIfAborted()
@@ -490,6 +491,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel, pen
         progress,
         position,
         variants[position],
+        images,
       )
       if (signal.aborted) {
         next.dispose()

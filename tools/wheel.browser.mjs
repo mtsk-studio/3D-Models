@@ -130,6 +130,14 @@ try {
   assert.equal(frontRequests, 1)
   assert.equal(rearRequests, 1)
   assert.equal(await page.locator('.wh-canvas canvas').count(), 1)
+  const timing = await page.evaluate(() => {
+    const requests = performance
+      .getEntriesByType('resource')
+      .filter((r) => r.name.includes('/stream/chiron-wheel'))
+    return requests.map((r) => [r.startTime, r.responseEnd, r.encodedBodySize])
+  })
+  assert.equal(timing.length, 2)
+  console.log('Wheel stream timing', timing)
   assert.equal(await page.evaluate(() => typeof window.soundState), 'undefined')
   assert.match(await $('.wh-why').textContent(), /Bugatti.*20″.*21″/)
   assert(await $('.wh-why').isVisible())
@@ -273,6 +281,16 @@ try {
   await page.setViewportSize({ width: 1320, height: 800 })
   await snap('gallery')
   assert.equal(await $('a[href="#/chiron-wheel"]').count(), 1)
+  if (await page.evaluate(() => !!window.caches)) {
+    const warm = Date.now()
+    await $('a[href="#/chiron-wheel"]').click()
+    await $('.wh-canvas canvas').waitFor({ state: 'visible', timeout: 120000 })
+    await axle('rear')
+    assert.equal(frontRequests, 1)
+    assert.equal(rearRequests, 1)
+    console.log('Cache reopen and switch', Date.now() - warm, 'ms')
+    await $('[data-action=back]').click()
+  }
   assert.equal(errors.length, 0)
   console.log('Wheel checks passed')
 } finally {

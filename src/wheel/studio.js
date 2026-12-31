@@ -43,6 +43,76 @@ function release(scene) {
   for (const geo of geometries) geo.dispose()
 }
 
+// Both sets were authored in the axle basis. For translation-only parts
+// write into the final typed arrays directly, without a second geometry
+// clone and index conversion for each bolt, tread block or cooling vane.
+function joinRigid(objects, center) {
+  let vertices = 0,
+    indices = 0
+  for (const o of objects) {
+    const m = o.matrixWorld.elements
+    if (
+      m[0] !== 1 ||
+      m[5] !== 1 ||
+      m[10] !== 1 ||
+      m[1] ||
+      m[2] ||
+      m[4] ||
+      m[6] ||
+      m[8] ||
+      m[9] ||
+      !o.geometry.index
+    )
+      return null
+    vertices += o.geometry.attributes.position.count
+    indices += o.geometry.index.count
+  }
+  const combined = new T.BufferGeometry()
+  const template = objects[0].geometry.attributes
+  const index = vertices >= 65535 ? new Uint32Array(indices) : new Uint16Array(indices)
+  for (const [name, a] of Object.entries(template)) {
+    if (a.isInterleavedBufferAttribute) return null
+    combined.setAttribute(
+      name,
+      new T.BufferAttribute(new a.array.constructor(vertices * a.itemSize), a.itemSize, a.normalized),
+    )
+  }
+  let base = 0,
+    offset = 0
+  const px = combined.attributes.position.array
+  for (const { geometry: g, matrixWorld } of objects) {
+    const ix = g.index.array
+    for (let i = 0; i < ix.length; i++) index[offset++] = base + ix[i]
+    for (const [name, attr] of Object.entries(g.attributes)) {
+      const dest = combined.attributes[name]
+      if (
+        attr.itemSize !== dest.itemSize ||
+        attr.normalized !== dest.normalized ||
+        attr.array.constructor !== dest.array.constructor
+      )
+        return null
+      if (name !== 'position') dest.array.set(attr.array, base * attr.itemSize)
+    }
+    const a = g.attributes.position.array,
+      m = matrixWorld.elements
+    const x = m[12] - center.x,
+      y = m[13] - center.y,
+      z = m[14] - center.z
+    let j = base * 3
+    for (let i = 0; i < a.length; i += 3) {
+      px[j++] = a[i] + x
+      px[j++] = a[i + 1] + y
+      px[j++] = a[i + 2] + z
+    }
+    base += g.attributes.position.count
+  }
+  combined.setIndex(new T.BufferAttribute(index, 1))
+  // Match BufferGeometry.applyMatrix4's normalization even for unit transforms.
+  combined.attributes.normal?.applyNormalMatrix(new T.Matrix3())
+  combined.attributes.tangent?.transformDirection(new T.Matrix4())
+  return combined
+}
+
 // Rigid sets share one draw per finish on the test stand. The inspector
 // traverses the original separate objects, including hidden tire layers.
 function batch(items, scene, shutter, center) {
@@ -66,10 +136,7 @@ function batch(items, scene, shutter, center) {
           material: o.material,
           geos: [],
         })
-      const geo = o.geometry.clone()
-      transform.makeTranslation(-center.x, -center.y, -center.z).multiply(o.matrixWorld)
-      geo.applyMatrix4(transform)
-      packets.get(id).geos.push(geo)
+      packets.get(id).geos.push(o)
     }
   }
   const group = new T.Group()
@@ -82,9 +149,16 @@ function batch(items, scene, shutter, center) {
   const moving = []
   for (const packet of packets.values()) {
     const { family, stroke, geos, material } = packet
-    const combined = geos.length === 1 ? geos[0] : mergeGeometries(geos)
-    if (!combined) throw Error('Unable to batch ' + material.name)
-    if (geos.length > 1) for (const g of geos) g.dispose()
+    let combined = joinRigid(geos, center)
+    if (!combined) {
+      const transformed = geos.map((o) => {
+        transform.makeTranslation(-center.x, -center.y, -center.z).multiply(o.matrixWorld)
+        return o.geometry.clone().applyMatrix4(transform)
+      })
+      combined = mergeGeometries(transformed)
+      if (!combined) throw Error('Unable to batch ' + material.name)
+      for (const geo of transformed) geo.dispose()
+    }
     const mesh = new T.Mesh(combined, material.clone())
     if (packet.face) mesh.layers.set(1)
     if (family === 'fixed') shutter.fixed(mesh.material)
@@ -155,23 +229,33 @@ export async function createStage(host, signal) {
   }
 }
 
-export async function createStudio(stage, data, signal, redraw, pick, progress, position, meta) {
+export async function createStudio(stage, data, signal, redraw, pick, progress, position, meta, images) {
   const { r, map, host, sources } = stage
   const spec = axles[position]
   const center = V(0, diameter(position) / 2, 0)
   const caliper = 'Stationary ' + spec.pistons + ' piston brake'
   const loader = new GLTFLoader()
-  if (meta.sharedImages)
-    loader.register((parser) => ({
-      name: 'SharedWheelTextures',
-      beforeRoot() {
-        // Only reuse image sources proven identical at build time. Three clones
-        // the texture so each material keeps its own sampler and colour space.
-        meta.sharedImages.forEach((idx, i) => {
-          if (idx >= 0 && sources[idx]) parser.sourceCache[i] = sources[idx]
-        })
-      },
-    }))
+  loader.register((parser) => ({
+    name: 'SharedWheelTextures',
+    async beforeRoot() {
+      await Promise.all(
+        [...images].map(async ([i, promise]) => {
+          const bitmap = await promise
+          if (!bitmap || signal.aborted) return
+          const texture = new T.Texture(bitmap)
+          texture.flipY = false
+          texture.needsUpdate = true
+          parser.sourceCache[i] = Promise.resolve(texture)
+        }),
+      )
+      images.clear()
+      // Only reuse image sources proven identical at build time. Three clones
+      // the texture so each material keeps its own sampler and colour space.
+      meta.sharedImages?.forEach((idx, i) => {
+        if (idx >= 0 && sources[idx]) parser.sourceCache[i] = sources[idx]
+      })
+    },
+  }))
   let gltf = await loader.parseAsync(data, '')
   data = null
   if (position === 'front') Object.assign(sources, gltf.parser.sourceCache)
