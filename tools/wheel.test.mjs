@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { WheelBench, maxSpeed, toRPM, circumference } from '../src/wheel/dynamics.js'
+import {
+  WheelBench,
+  phaseAngle,
+  exposureArc,
+  maxSpeed,
+  toRPM,
+  circumference,
+} from '../src/wheel/dynamics.js'
 function run(kmh, pressure = 1, fps = 60) {
   const w = new WheelBench()
   w.setSpeed(kmh)
@@ -75,5 +82,41 @@ test('Each axle advances by its own circumference at the same road speed', () =>
     wheel.toggle()
     wheel.advance(20)
     assert(Math.abs(wheel.distance - 520) < 0.001)
+  }
+})
+
+test('Axle phase uses elapsed travel at steady speed, through dropped frames and during a stop', () => {
+  for (const [axle, d] of [
+    ['front', 0.679],
+    ['rear', 0.7109],
+  ]) {
+    for (const fps of [24, 30, 60, 90, 120, 144]) {
+      const wheel = new WheelBench(axle)
+      for (const speed of [1, 43, 110, 220, 330, 440]) {
+        wheel.turns = 0
+        wheel.setSpeed(speed)
+        let elapsed = 0
+        for (let n = 0; n < fps * 2; n++) {
+          const dt = (n % 19 === 0 ? 3 : n % 2 === 0 ? 0.86 : 1.14) / fps
+          wheel.advance(dt)
+          elapsed += dt
+          const angle = phaseAngle(wheel.turns)
+          const expected = (2 * elapsed * speed) / 3.6 / d
+          assert(Math.abs(Math.sin(angle) - Math.sin(expected)) < 1e-9)
+          assert(Math.abs(Math.cos(angle) - Math.cos(expected)) < 1e-9)
+        }
+        const start = phaseAngle(wheel.turns)
+        wheel.toggle()
+        while (wheel.braking) {
+          wheel.advance(1 / fps)
+          const angle = phaseAngle(wheel.turns),
+            expected = start + (2 * wheel.distance) / d
+          assert(Math.abs(Math.cos(angle) - Math.cos(expected)) < 1e-8)
+        }
+        assert.equal(exposureArc(wheel.rpm, 1 / fps), 0)
+      }
+    }
+    const rpm = toRPM(440, axle)
+    assert(Math.abs(exposureArc(rpm, 1 / 60) - phaseAngle(rpm / 60 / 120)) < 1e-9)
   }
 })

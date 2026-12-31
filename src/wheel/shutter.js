@@ -1,13 +1,25 @@
 import * as T from 'three'
+import { diameter, exposureArc } from './dynamics.js'
 
 // Short virtual exposure. Project the wheel plane into screen space to sample
 // along the spoke arc. The alpha mask separates the fixed caliper and upright.
 // This changes appearance only. Mechanics integrate actual elapsed time.
-export function shutter(renderer, scene, camera, center, position) {
-  const capturing = { value: false }
-  const enabled = renderer.extensions.has('EXT_color_buffer_float')
+export function shutterBuffers() {
   const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
   const spokes = target.clone()
+  return {
+    target,
+    spokes,
+    dispose() {
+      target.dispose()
+      spokes.dispose()
+    },
+  }
+}
+export function shutter(renderer, scene, camera, center, position, buffers) {
+  const capturing = { value: false }
+  const enabled = renderer.extensions.has('EXT_color_buffer_float')
+  const { target, spokes } = buffers
   const pass = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const uniforms = {
@@ -17,6 +29,13 @@ export function shutter(renderer, scene, camera, center, position) {
     plane: { value: new T.Matrix3() },
     unproject: { value: new T.Matrix3() },
     arc: { value: 0 },
+    radius: { value: diameter(position) / 2 },
+    lip: { value: position === 'rear' ? 0.288 : 0.275 },
+    width: { value: position === 'rear' ? 0.173 : 0.139 },
+    view: { value: new T.Matrix4() },
+    inverseView: { value: new T.Matrix4() },
+    eye: { value: new T.Vector3() },
+    turn: { value: 0 },
   }
   const quad = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -29,8 +48,23 @@ export function shutter(renderer, scene, camera, center, position) {
       fragmentShader: `
     uniform sampler2D frame,front;\n    uniform bool separate;
     uniform mat3 plane,unproject;
-    uniform float arc;
     varying vec2 st;
+    uniform float arc,lip,radius,width,turn;
+    uniform mat4 view,inverseView;
+    uniform vec3 eye;
+
+    // Intersect the view ray with the tire cylinder. This avoids applying
+    // a flat spoke homography to the rolling tread seen from the side.
+    bool tread(out vec3 contact) {
+      vec4 pt=inverseView*vec4(st*2.-1.,.8,1.);
+      vec3 ray=normalize(pt.xyz/pt.w-eye);
+      float a=dot(ray.xy,ray.xy),b=dot(eye.xy,ray.xy);
+      float disc=b*b-a*(dot(eye.xy,eye.xy)-radius*radius);
+      if(disc<=0.||a<.0001)return false;
+      float t=(-b-sqrt(disc))/a;
+      contact=eye+ray*t;
+      return t>0.&&abs(contact.z)<width;
+    }
     void main(){
       vec4 mid=texture2D(frame,st);
       if(mid.a<.01&&!separate)discard;
@@ -38,17 +72,32 @@ export function shutter(renderer, scene, camera, center, position) {
       float opacity=step(.01,mid.a);
       if(mid.a>.75||separate){
         vec3 hit=unproject*vec3(st,1.);
-        vec2 local=hit.xy/hit.z;
+        vec2 local=hit.xy/(abs(hit.z)<.000001?.000001:hit.z);
         float w=1.;
-        bool face=separate && length(local)<.278;
+        bool face=separate && length(local)<lip;
+        vec3 contact=vec3(0.);
+        bool side=mid.a>.74&&!face&&tread(contact);
+        if(side)local=contact.xy;
         if(mid.a<.01&&!face)discard;
         vec4 foreground=vec4(0.);
-        float aperture=arc*smoothstep(.012,.08,length(local));
+        float aperture=side?min(arc,1.22):arc*turn;
+        aperture*=smoothstep(.002,.026,length(local));
         float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-        for(int i=0;i<44;i++){
-          float a=aperture*((float(i)+jitter)/44.-.5);
-          vec3 p=plane*vec3(mat2(cos(a),sin(a),-sin(a),cos(a))*local,1.);
+        float samples=aperture<.00001?1.:clamp(ceil(aperture*23.),10.,72.);
+        float stepAngle=aperture/samples;
+        float startAngle=stepAngle*jitter-aperture*.5;
+        mat2 advance=mat2(cos(stepAngle),sin(stepAngle),-sin(stepAngle),cos(stepAngle));
+        vec2 xy=mat2(cos(startAngle),sin(startAngle),-sin(startAngle),cos(startAngle))*local;
+        for(int i=0;i<72;i++){
+          if(float(i)>=samples)break;
+          vec3 p=plane*vec3(xy,1.);
           vec2 tc=p.xy/p.z;
+          if(side){
+            vec4 px=view*vec4(xy,contact.z,1.);
+            tc=(px.xy/px.w)*.5+.5;
+          }
+          xy=advance*xy;
+          if(any(lessThan(tc,vec2(0.)))||any(greaterThan(tc,vec2(1.))))continue;
           vec4 tap=texture2D(frame,tc);
           if(face) foreground+=texture2D(front,tc);
           float weight=step(.74,tap.a)*step(.74,mid.a);
@@ -57,7 +106,7 @@ export function shutter(renderer, scene, camera, center, position) {
         }
         color/=w;
         if(face){
-          foreground/=44.;
+          foreground/=samples;
           opacity+=foreground.a*(1.-opacity);
           color=(foreground.rgb+color*(1.-foreground.a))/max(opacity,.001);
         }
@@ -106,9 +155,14 @@ export function shutter(renderer, scene, camera, center, position) {
       }
       material.customProgramCacheKey = () => 'wheel-fixed'
     },
-    draw(rpm, brakeOnly) {
+    draw(rpm, brakeOnly, dt) {
       const oblique = Math.abs(camera.position.z - center.z) / camera.position.distanceTo(center)
-      if (!enabled || rpm < 65 || oblique < 0.28 || camera.position.distanceTo(center) < 0.55) {
+      if (
+        !enabled ||
+        rpm < 45 ||
+        (brakeOnly && oblique < 0.28) ||
+        camera.position.distanceTo(center) < 0.55
+      ) {
         renderer.render(scene, camera)
         return
       }
@@ -126,10 +180,16 @@ export function shutter(renderer, scene, camera, center, position) {
               ? 0.112
               : -0.1
       project(z)
-      uniforms.arc.value = ((rpm * 2 * Math.PI) / 60 / 740) * T.MathUtils.smoothstep(oblique, 0.28, 0.6)
+      uniforms.view.value
+        .copy(camera.projectionMatrix)
+        .multiply(camera.matrixWorldInverse)
+        .multiply(offset.makeTranslation(center.x, center.y, center.z))
+      uniforms.inverseView.value.copy(uniforms.view.value).invert()
+      uniforms.eye.value.subVectors(camera.position, center)
+      uniforms.arc.value = exposureArc(rpm, dt)
+      uniforms.turn.value = T.MathUtils.smoothstep(oblique, 0.055, 0.41)
       renderer.getDrawingBufferSize(dims)
-      const scale = Math.min(1, 1200 / Math.max(dims.x, dims.y))
-      target.setSize(Math.round(dims.x * scale), Math.round(dims.y * scale))
+      target.setSize(dims.x, dims.y)
       capturing.value = true
       const separate = !brakeOnly && oblique > 0.6 && camera.position.z > center.z
       uniforms.separate.value = separate
@@ -150,8 +210,6 @@ export function shutter(renderer, scene, camera, center, position) {
       renderer.render(pass, ortho)
     },
     dispose() {
-      target.dispose()
-      spokes.dispose()
       quad.geometry.dispose()
       quad.material.dispose()
     },

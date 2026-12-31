@@ -8,7 +8,9 @@ import { mkdtemp, mkdir, readFile, writeFile, unlink, readdir, rm, rename } from
 import { execFileSync } from 'node:child_process'
 import { generate } from './gallery.mjs'
 import { discover, metadata, inspect, verifyGeometry } from './catalog.mjs'
-import { readTransfer, transferLabel } from '../src/download.js'
+import { restoreModel } from '../src/download.js'
+import { gzipSync } from 'node:zlib'
+import { readTransfer, transferLabel, fetchModel, transferSize } from '../src/download.js'
 import { trackLoading } from '../src/loading.js'
 import { createCaptioner } from './captions.mjs'
 
@@ -346,3 +348,66 @@ test(
     assert.equal((await build()).rows.length, 0)
   },
 )
+
+test('Lossless viewer transport restores shared ranges and falls back to the original on a bad stream', async (t) => {
+  const base = Uint8Array.from([4, 0, 1, 2, 3]).buffer
+  const data = Uint8Array.from([6, 1, 2, 3, 5])
+  const input = Buffer.alloc(17)
+  input[0] = 6
+  input[4] = 5
+  input.writeUInt32LE(2, 5)
+  input.writeUInt32LE(1, 9)
+  input.writeUInt32LE(3, 13)
+  const compressed = gzipSync(input)
+  const meta = {
+    id: 'test',
+    bytes: data.length,
+    streamBytes: compressed.length,
+    tableBytes: 12,
+    version: 'v',
+  }
+  const controller = new AbortController()
+  let broken = false,
+    received = 0,
+    raw = 0
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url === 'test.glb') {
+      raw++
+      return new Response(data)
+    }
+    assert.equal(url, './stream/test.bin?v=v')
+    return new Response(broken ? compressed.subarray(0, 5) : compressed)
+  })
+  t.mock.method(console, 'warn', () => {})
+  for (const testFallback of [false, true]) {
+    broken = testFallback
+    const restored = await fetchModel(
+      'test.glb',
+      meta,
+      controller.signal,
+      (n) => {
+        received = n
+      },
+      Promise.resolve(base),
+    )
+    assert.deepEqual(new Uint8Array(restored), data)
+    assert.equal(received, transferSize(meta))
+    assert.equal(raw, testFallback ? 1 : 0)
+  }
+  controller.abort()
+  await assert.rejects(
+    fetchModel('test.glb', meta, controller.signal, () => {}),
+    { name: 'AbortError' },
+  )
+  assert.equal(raw, 1)
+})
+
+test('Byte lanes preserve wraparound, interleaving and untouched bytes', () => {
+  const bytes = Buffer.alloc(20)
+  bytes.set([4, 250, 12, 251, 5, 255, 2, 99])
+  bytes.writeUInt32LE(1, 8)
+  bytes.writeUInt32LE(6, 12)
+  bytes.writeUInt32LE(2, 16)
+  const restored = restoreModel(bytes.buffer, { bytes: 8, tableBytes: 12, laneBytes: 12 })
+  assert.deepEqual([...new Uint8Array(restored)], [4, 250, 5, 6, 4, 1, 6, 99])
+})

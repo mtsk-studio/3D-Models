@@ -1,10 +1,9 @@
-import { inflate } from './unpack.js'
 import shell from './shell.html?raw'
 
 import meta from './files.json'
 
 import { paint } from '../loading.js'
-import { readTransfer } from '../download.js'
+import { fetchModel, transferSize } from '../download.js'
 import { start } from './view.js'
 
 export function mountTitan(dialog, url, model, signal, progress, exit) {
@@ -14,13 +13,8 @@ export function mountTitan(dialog, url, model, signal, progress, exit) {
   frame.allowFullscreen = true
   frame.hidden = true
   async function loadScene() {
-    const packed = model.packedBytes && typeof DecompressionStream !== 'undefined'
-    const size = packed ? model.packedBytes : model.bytes
-    const response = await fetch(packed ? './titan.bin?v=' + model.version : url, { signal })
-    const bytes = await readTransfer(response, size, (loaded) => {
-      if (!signal.aborted) progress.bytes(loaded, size)
-    })
-    const base = packed ? await inflate(bytes) : bytes
+    const size = transferSize(model)
+    const base = await fetchModel(url, model, signal, (n) => progress.bytes(n, size))
     signal.throwIfAborted()
     const hash = await crypto.subtle.digest('SHA-256', base)
     const hex = Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('')

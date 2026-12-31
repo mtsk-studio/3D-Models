@@ -109,3 +109,10 @@ export class WheelBench {
     this.turns = (this.turns + meters / (Math.PI * diameter(this.axle))) % 1
   }
 }
+
+// The same phase drives the physical axle at all refresh rates. Keep the
+// exposure near a half-frame while bounding it on stalled or fast displays.
+export const phaseAngle = (turns) => turns * 2 * Math.PI
+export function exposureArc(rpm, dt = 1 / 60) {
+  return phaseAngle(rpm / 60) * Math.min(1 / 55, Math.max(1 / 240, dt * 0.5))
+}

@@ -11,12 +11,15 @@ import {
   Layers,
   RotateCcw,
   Search,
+  Volume2,
+  VolumeX,
 } from 'lucide'
 import { createElement } from 'lucide'
-import { readTransfer } from '../download.js'
-import { paint, trackLoading } from '../loading.js'
+import { fetchModel, transferSize } from '../download.js'
+import { paint } from '../loading.js'
 import { axles, WheelBench, maxSpeed } from './dynamics.js'
-import { createStudio } from './studio.js'
+import { tireAudio } from './audio.js'
+import { createStage, createStudio } from './studio.js'
 import './wheel.css'
 
 const shapes = {
@@ -32,6 +35,8 @@ const shapes = {
   Layers,
   RotateCcw,
   Search,
+  Volume2,
+  VolumeX,
 }
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const spec =
@@ -59,7 +64,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     <span class="wh-id"></span>
   </div>
   <div class="wh-why" role="status" hidden>Bugatti specifies 20″ front wheels and wider 21″ rears.</div>
-  <div class="wh-loading" role="status" hidden><div><p></p><progress max="100" aria-label="Loading wheel"></progress><button type="button" hidden>Try again</button></div></div>
+  <button class="wh-audio" type="button" aria-label="Mute tire and brake sounds" aria-pressed="true"><i data-symbol="Volume2"></i><i data-symbol="VolumeX"></i></button>
   <button class="wh-reset" title="Reset wheel and camera" aria-label="Reset wheel and camera"><i data-symbol="RotateCcw"></i></button>
   <div class="wh-views" role="group" aria-label="Camera views">
     <button data-angle="Studio" aria-pressed="true"><i data-symbol="Box"></i>Studio</button>
@@ -95,8 +100,8 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
    <details class="wh-info">
     <summary><i data-symbol="Info"></i>How the test works</summary>
     <p>Bugatti specifies 10 × 20-inch rims with 285/30 ZR20 tires at the front and 13.5 × 21-inch rims with 355/25 ZR21 tires at the rear.</p>
-    <p>This floating wheel shows equivalent road speed. RPM uses the nominal tire diameter. Apply the brake once to stop, or release it to hold the current speed.</p>
-    <p>Full pressure follows Bugatti’s published stopping distances through 400 km/h. Higher speeds are estimates. Lower pressure scales the deceleration. This simulation omits tire slip, heat and brake fade.</p>
+    <p>This floating wheel shows equivalent road speed. Wheel rotation and RPM both use distance traveled and nominal tire diameter. At 440 km/h the front turns 3,438 RPM and the rear 3,284 RPM. Spokes may appear to reverse at some display rates. Apply the brake once to stop, or release it to hold the current speed.</p>
+    <p>Full pressure follows Bugatti’s published stopping distances through 400 km/h. Higher speeds are estimates. Lower pressure scales the deceleration. This simulation omits tire slip, tire growth, heat and brake fade. Tire and brake sounds are synthesized.</p>
     <a href="${spec}" target="_blank" rel="noopener">Technical specifications <i data-symbol="ArrowUpRight"></i></a>
    </details>
   </div>
@@ -126,13 +131,13 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     )
   $('[data-action="back"]').onclick = closeModel
   const save = $('.wh-save'),
-    notice = $('.wh-why'),
-    loader = $('.wh-loading'),
-    retry = loader.querySelector('button')
+    notice = $('.wh-why')
   const options = all('[data-axle]')
   if (!meta.rear) $('.wh-positions').hidden = true
-  let switching = false,
-    noteTimer
+  const studios = {}
+  let noteTimer,
+    stage,
+    lastRender = 0
   function showSelection(position) {
     const info = variants[position],
       { label, width, aspect, inches } = axles[position]
@@ -148,6 +153,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
   showSelection('front')
   dialog.append(root)
   const bench = new WheelBench()
+  const audio = tireAudio($('.wh-audio'), bench, signal)
   let studio,
     frame = 0,
     last = 0,
@@ -176,6 +182,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     if (el.textContent !== value) el.textContent = value
   }
   function meters() {
+    audio.update()
     const kmh = Math.round(bench.speed)
     set($('#wh-speed'), String(kmh))
     set($('#wh-rpm'), fmt.format(bench.rpm))
@@ -209,18 +216,21 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
       set(stats.lastElementChild, bench.distance.toFixed(1) + ' m')
     }
   }
-  function tick(now) {
+  function tick() {
     frame = 0
     if (!active) return
     const running = mode === 'test' && bench.velocity > 0
-    if (running) advance(performance.now())
+    const clock = performance.now()
+    if (running) advance(clock)
+    const dt = lastRender ? (clock - lastRender) / 1000 : 1 / 60
+    lastRender = running ? clock : 0
     if (dirty || running) {
       dirty = false
       if (mode === 'test') {
-        meters()
+        if (bench.braking || bench.finished) meters()
         studio.pose(bench.turns, bench.braking ? bench.pressure : 0, 0)
       } else studio.pose(+turn.value / 360, 0, +split.value / 100)
-      studio.render(mode === 'test' ? bench.rpm : 0)
+      studio.render(mode === 'test' ? bench.rpm : 0, dt)
     }
     if (bench.velocity && mode === 'test') schedule()
   }
@@ -241,7 +251,10 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     meters()
     redraw()
   }
-  knob.oninput = () => speed(+knob.value)
+  knob.oninput = () => {
+    speed(+knob.value)
+    if (bench.velocity) audio.unlock()
+  }
   pressure.oninput = () => {
     advance()
     bench.pressure = +pressure.value / 100
@@ -250,6 +263,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     redraw()
   }
   stop.onclick = () => {
+    audio.unlock()
     advance()
     if (bench.finished) bench.setSpeed(previous)
     else if (bench.velocity) {
@@ -392,7 +406,7 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
   $('.wh-all').onclick = () => group('all')
   split.oninput = () => {
     const value = split.value
-    if (select.value !== 'all' || selected) group('all')
+    if (selected || !studio.canExplode()) group('all')
     split.value = value
     range(split)
     studio.explode(+split.value / 100)
@@ -408,15 +422,16 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     turn.value = 0
     split.value = 0
     for (const el of [pressure, turn, split]) range(el)
+    speed(0)
     bench.turns = 0
     bench.pressure = 1
-    speed(0)
+    lastRender = 0
     if (mode === 'inspect') group('all')
     view('Studio')
   }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.stopPropagation()
-    if (switching || !studio) return
+    if (!studio) return
     if (
       e.key === 'Escape' &&
       mode === 'inspect' &&
@@ -430,115 +445,105 @@ export function mountWheel(dialog, file, meta, signal, progress, closeModel) {
     clearTimeout(noteTimer)
     notice.hidden = true
   }
-  function busy(flag) {
-    switching = flag
-    loader.hidden = !flag
-    root.setAttribute('aria-busy', String(flag))
-    for (const btn of options) btn.disabled = flag
-    for (const el of all('.wh-side,.wh-canvas,.wh-reset,.wh-views')) el.inert = flag || !studio
+  function activate(position) {
+    if (studio === studios[position] || !studios[position]) return
+    advance()
+    const oldGroup = select.value,
+      splitValue = split.value
+    studio?.enable(false)
+    studio = studios[position]
+    bench.axle = position
+    showSelection(position)
+    select.replaceChildren()
+    for (const [id, label] of studio.groups) select.append(new Option(label, id))
+    studio.enable(true)
+    studio.mode(mode)
+    if (mode === 'inspect') {
+      const id = studio.groups.has(oldGroup) ? oldGroup : 'all'
+      group(id, true)
+      if (+splitValue && studio.canExplode()) {
+        split.value = splitValue
+        split.oninput()
+      } else if (id === 'all' || id === 'brakes') view(angle)
+      else highlight(studio.aimGroup(id))
+    } else view(angle)
+    meters()
+    redraw()
   }
-  async function open(position, initial = false) {
-    if (switching || signal.aborted || (!initial && position === bench.axle && studio)) return
-    hideNote()
-    active = false
-    cancelAnimationFrame(frame)
-    frame = 0
-    busy(true)
-    retry.hidden = true
-    const meter = loader.querySelector('progress')
-    meter.hidden = false
-    const msg = loader.querySelector('p')
-    const report = initial
-      ? progress
-      : trackLoading(signal, ({ value, label }) => {
-          set(msg, label)
-          if (value == null) meter.removeAttribute('value')
-          else meter.value = value
-        })
-    const info = variants[position]
-    const oldGroup = select.value
-    try {
-      const data = await readTransfer(await fetch(file(info), { signal }), info.bytes, (n) =>
-        report.bytes(n, info.bytes, 'Loading ' + position + ' wheel…'),
+  async function open() {
+    root.setAttribute('aria-busy', 'true')
+    const positions = meta.rear ? ['front', 'rear'] : ['front']
+    const total = positions.reduce((n, p) => n + transferSize(variants[p]), 0)
+    const loaded = { front: 0, rear: 0 },
+      pending = {}
+    for (const p of positions) {
+      const info = variants[p]
+      pending[p] = fetchModel(
+        file(info),
+        info,
+        signal,
+        (n) => {
+          loaded[p] = n
+          progress.bytes(loaded.front + loaded.rear, total, 'Loading wheels…')
+        },
+        pending.front,
       )
-      signal.throwIfAborted()
-      report.stage(89, 'Preparing ' + position + ' wheel…')
-      await paint()
-      signal.throwIfAborted()
-      // Keep the previous model usable on a failed transfer. Release its GPU
-      // resources before decoding a second set of high resolution maps.
-      studio?.dispose()
-      studio = null
-      choices = []
-      selected = null
-      list.replaceChildren()
-      const next = await createStudio($('.wh-canvas'), data, signal, redraw, pick, report, position)
+    }
+    // Download together, parse in sequence to bound temporary decoder memory.
+    const values = await Promise.all(Object.values(pending))
+    signal.throwIfAborted()
+    progress.stage(86, 'Preparing wheels…')
+    await paint()
+    signal.throwIfAborted()
+    stage = await createStage($('.wh-canvas'), signal)
+    if (signal.aborted) {
+      stage.dispose()
+      return
+    }
+    for (const position of positions) {
+      delete pending[position]
+      const next = await createStudio(
+        stage,
+        values.shift(),
+        signal,
+        redraw,
+        pick,
+        progress,
+        position,
+        variants[position],
+      )
       if (signal.aborted) {
         next.dispose()
         return
       }
-      studio = next
-      bench.axle = position
-      showSelection(position)
-      select.replaceChildren()
-      for (const [id, label] of studio.groups) select.append(new Option(label, id))
-      studio.mode(mode)
-      if (mode === 'inspect') {
-        const id = studio.groups.has(oldGroup) ? oldGroup : 'all'
-        group(id, true)
-        if (id === 'all' || id === 'brakes') view(angle)
-        else highlight(studio.aimGroup(id))
-      } else view(angle)
-      meters()
-      await report.finish()
-      signal.throwIfAborted()
-      dialog.classList.add('immersive')
-      root.style.visibility = ''
-      busy(false)
-      active = true
-      last = performance.now()
-      studio.resize()
-      redraw()
-      if (initial) {
-        $('.wh-canvas canvas').focus({ preventScroll: true })
-        if (meta.rear) {
-          notice.hidden = false
-          noteTimer = setTimeout(hideNote, 7000)
-        }
-      }
-    } catch (error) {
-      if (signal.aborted) return
-      if (initial) throw error
-      busy(false)
-      loader.hidden = false
-      meter.hidden = true
-      set(msg, 'Couldn’t load the ' + position + ' wheel.')
-      retry.hidden = false
-      retry.onclick = () => open(position)
-      if (studio) {
-        // Allow the selected axle button to dismiss the failed switch.
-        active = true
-        last = performance.now()
-        redraw()
-      }
+      studios[position] = next
+    }
+    activate('front')
+    await progress.finish()
+    signal.throwIfAborted()
+    dialog.classList.add('immersive')
+    root.style.visibility = ''
+    root.setAttribute('aria-busy', 'false')
+    active = true
+    last = performance.now()
+    studio.resize()
+    redraw()
+    $('.wh-canvas canvas').focus({ preventScroll: true })
+    if (meta.rear) {
+      notice.hidden = false
+      noteTimer = setTimeout(hideNote, 7000)
     }
   }
-  for (const btn of options)
-    btn.onclick = () => {
-      const position = btn.dataset.axle
-      if (studio && position === bench.axle) {
-        loader.hidden = true
-        return
-      }
-      open(position)
-    }
+  for (const btn of options) btn.onclick = () => activate(btn.dataset.axle)
   return {
-    ready: open('front', true),
+    ready: open(),
     dispose() {
       hideNote()
       active = false
       cancelAnimationFrame(frame)
-      studio?.dispose()
+      audio.dispose()
+      for (const item of Object.values(studios)) item.dispose()
+      stage?.dispose()
       studio = null
       root.remove()
       dialog.classList.remove('immersive')

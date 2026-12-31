@@ -1,4 +1,5 @@
 import { prepareKestrel } from './kestrel.mjs'
+import { writeStream } from './streams.mjs'
 import { gzipSync } from 'node:zlib'
 import { mkdir, readFile, writeFile, copyFile, readdir, unlink, appendFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -56,7 +57,7 @@ async function loadCached(path) {
   } catch {} // Regenerate incomplete caches after a cancelled build.
 }
 async function assets(output) {
-  for (const path of ['previews', 'glb', 'interactive'])
+  for (const path of ['previews', 'glb', 'interactive', 'stream'])
     await mkdir(join(output, path), { recursive: true })
   for (const file of [
     'mark.svg',
@@ -181,6 +182,7 @@ export async function generate({
           version: version.slice(0, 16),
           ...stats,
         }
+        await writeStream(output, row.rear, data, validated.json, bytes, json)
         await writeFile(join(output, 'glb', row.rear.filename), data)
         report.push({
           id: rear.id,
@@ -205,11 +207,13 @@ export async function generate({
       await writeFile(join(output, 'glb', file.id + '.glb'), bytes)
       await writeFile(join(output, 'previews', file.id + '.webp'), result.preview)
       if (row.rig === 'titan') {
-        // Keep the public download unchanged. Serve a smaller copy for interactive use.
+        // Preserve the previous simulator URL for cached builds.
         const packed = gzipSync(bytes, { level: 9 })
         await writeFile(join(output, 'titan.bin'), packed)
         row.packedBytes = packed.length
       }
+      if (!row.viewerBytes && !['ascend', 'kestrel'].includes(row.rig))
+        await writeStream(output, row, bytes, json)
       rows.push(row)
       report.push({ id: file.id, status, warnings, caption })
       console.log(
@@ -257,12 +261,19 @@ export async function generate({
     throw Error('No usable GLBs. The previous deployment will stay live.')
   // Remove just the generated files that no longer occur in the source tree.
   const valid = new Set(rows.flatMap((m) => (m.rear ? [m.id, m.rear.id] : [m.id])))
+  const streams = new Set(
+    rows
+      .flatMap((m) => [m, m.rear])
+      .filter((m) => m?.streamBytes)
+      .map((m) => m.id),
+  )
   for (const [dir, ext] of [
+    ['stream', '.bin'],
     ['glb', '.glb'],
     ['previews', '.webp'],
   ]) {
     for (const name of await readdir(join(output, dir))) {
-      if (name.endsWith(ext) && !valid.has(name.slice(0, -ext.length)))
+      if (name.endsWith(ext) && !(ext === '.bin' ? streams : valid).has(name.slice(0, -ext.length)))
         await unlink(join(output, dir, name))
     }
   }

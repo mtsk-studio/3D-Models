@@ -1,4 +1,4 @@
-import { readTransfer } from './download.js'
+import { fetchModel, transferSize } from './download.js'
 import { trackLoading, paint } from './loading.js'
 import './logo.js'
 import {
@@ -139,8 +139,12 @@ function card(m, i) {
   thumb.style.backgroundColor = m.background
   const img = new Image()
   img.alt = ''
+  img.decoding = 'async'
+  if (!i && !location.hash) img.fetchPriority = 'high'
   img.loading = i < 3 ? 'eager' : 'lazy'
-  img.src = image(m)
+  if (location.hash && catalog.some((item) => '#/' + item.id === location.hash))
+    img.dataset.preview = image(m)
+  else img.src = image(m)
   const badge = document.createElement('span')
   badge.className = 'orbit'
   badge.innerHTML =
@@ -466,6 +470,10 @@ async function route() {
   current = m
   document.title = m ? m.name + ' · 3D Models' : '3D Models · MTSK Studio'
   if (!m) {
+    for (const img of document.querySelectorAll('img[data-preview]')) {
+      img.src = img.dataset.preview
+      delete img.dataset.preview
+    }
     model.close()
     expand(false)
     return
@@ -495,7 +503,8 @@ async function route() {
     const progress = trackLoading(signal, showProgress)
     if (m.rig === 'chiron-wheel') {
       expand(false)
-      $('#rig-panel').textContent = 'Opening wheel inspector…'
+      progress.stage(null, 'Loading wheels…')
+      $('#rig-panel').textContent = 'Loading wheels…'
       const { mountWheel } = await import('./wheel/index.js')
       if (token !== revision) return
       session = mountWheel(model, file, m, signal, progress, closeModel)
@@ -540,9 +549,7 @@ async function route() {
     }
     const [{ mount }, data, rig] = await Promise.all([
       import('./viewer.js'),
-      fetch(file(m), { signal }).then((response) =>
-        readTransfer(response, m.bytes, (loaded) => progress.bytes(loaded, m.bytes)),
-      ),
+      fetchModel(file(m), m, signal, (loaded) => progress.bytes(loaded, transferSize(m))),
       m.rig === 'aegis'
         ? import('./aegis.js')
         : m.rig === 'pip'

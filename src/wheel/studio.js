@@ -4,8 +4,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from '../loading.js'
-import { axles, diameter } from './dynamics.js'
-import { shutter } from './shutter.js'
+import { axles, diameter, phaseAngle } from './dynamics.js'
+import { explodedView } from './explode.js'
+import { shutter, shutterBuffers } from './shutter.js'
 import studioUrl from './studio.hdr?url'
 
 const V = (...a) => new T.Vector3(...a)
@@ -95,39 +96,19 @@ function batch(items, scene, shutter, center) {
     wheel,
     rotator,
     pose(turns, brake) {
-      rotator.rotation.z = turns * 2 * Math.PI
+      rotator.rotation.z = phaseAngle(turns)
       for (const { mesh, stroke } of moving) mesh.position.z = stroke * brake
     },
   }
 }
 
-export async function createStudio(host, data, signal, redraw, pick, progress, position = 'front') {
-  const spec = axles[position]
-  const center = V(0, diameter(position) / 2, 0)
-  const caliper = 'Stationary ' + spec.pistons + ' piston brake'
+// A single canvas, lighting map and context serve both resident axle rigs.
+export async function createStage(host, signal) {
   const hdr = await fetch(studioUrl, { signal })
   if (!hdr.ok) throw Error('Studio lighting unavailable')
   const lightmap = new HDRLoader().parse(await hdr.arrayBuffer())
   signal.throwIfAborted()
-  const gltf = await new GLTFLoader().parseAsync(data, '')
-  const model = gltf.scene
-  if (signal.aborted) {
-    release(model)
-    signal.throwIfAborted()
-  }
-  progress.stage(94, 'Organizing parts…')
-  await paint()
-  if (signal.aborted) {
-    release(model)
-    signal.throwIfAborted()
-  }
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
-  const scene = new T.Scene()
-  scene.add(model)
-  const cam = new T.PerspectiveCamera(27, 1, 0.007, 16)
-  cam.layers.enable(1)
-  const controls = new OrbitControls(cam, r.domElement)
-  const exposure = shutter(r, scene, cam, center, position)
   const env = new T.DataTexture(
     lightmap.data,
     lightmap.width,
@@ -144,6 +125,72 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
   const map = pm.fromEquirectangular(env)
   env.dispose()
   pm.dispose()
+  r.toneMapping = T.ACESFilmicToneMapping
+  r.toneMappingExposure = 1.105
+  r.localClippingEnabled = true
+  r.domElement.tabIndex = 0
+  r.domElement.setAttribute('aria-label', 'Wheel. Drag to orbit, right drag to pan, scroll to zoom.')
+  host.append(r.domElement)
+
+  let disposed = false
+  const sources = {},
+    buffers = shutterBuffers()
+  return {
+    r,
+    map,
+    host,
+    sources,
+    buffers,
+    dispose() {
+      if (disposed) return
+      disposed = true
+      buffers.dispose()
+      map.dispose()
+      r.dispose()
+      r.forceContextLoss()
+      r.domElement.remove()
+    },
+  }
+}
+
+export async function createStudio(stage, data, signal, redraw, pick, progress, position, meta) {
+  const { r, map, host, sources } = stage
+  const spec = axles[position]
+  const center = V(0, diameter(position) / 2, 0)
+  const caliper = 'Stationary ' + spec.pistons + ' piston brake'
+  const loader = new GLTFLoader()
+  if (meta.sharedImages)
+    loader.register((parser) => ({
+      name: 'SharedWheelTextures',
+      beforeRoot() {
+        // Only reuse image sources proven identical at build time. Three clones
+        // the texture so each material keeps its own sampler and colour space.
+        meta.sharedImages.forEach((idx, i) => {
+          if (idx >= 0 && sources[idx]) parser.sourceCache[i] = sources[idx]
+        })
+      },
+    }))
+  let gltf = await loader.parseAsync(data, '')
+  data = null
+  if (position === 'front') Object.assign(sources, gltf.parser.sourceCache)
+  const model = gltf.scene
+  if (signal.aborted) {
+    release(model)
+    signal.throwIfAborted()
+  }
+  progress.stage(position === 'front' ? 88 : 94, 'Organizing wheel parts…')
+  await paint()
+  if (signal.aborted) {
+    release(model)
+    signal.throwIfAborted()
+  }
+  const scene = new T.Scene()
+  scene.add(model)
+  const cam = new T.PerspectiveCamera(27, 1, 0.007, 16)
+  cam.layers.enable(1)
+  const controls = new OrbitControls(cam, r.domElement)
+  const listeners = new AbortController()
+  const exposure = shutter(r, scene, cam, center, position, stage.buffers)
   const mixer = new T.AnimationMixer(model)
   let observer,
     dead = false
@@ -156,10 +203,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
     mixer.stopAllAction()
     mixer.uncacheRoot(model)
     release(scene)
-    map.dispose()
-    r.dispose()
-    r.forceContextLoss()
-    r.domElement.remove()
+    listeners.abort()
   }
   try {
     scene.environment = map.texture
@@ -174,12 +218,6 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
     lamp(-2, 4, 3, 1.27, 0xfffbf6)
     lamp(2, 3, -1.5, 1.15, 0xd0e5ff)
     lamp(3, 0.4, 1.6, 0.58, 0xf3f9ff)
-    r.toneMapping = T.ACESFilmicToneMapping
-    r.toneMappingExposure = 1.105
-    r.localClippingEnabled = true
-    r.domElement.tabIndex = 0
-    r.domElement.setAttribute('aria-label', 'Wheel. Drag to orbit, right drag to pan, scroll to zoom.')
-    host.append(r.domElement)
     const names = new Map(),
       parts = [],
       acts = {},
@@ -189,7 +227,9 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
       const idx = gltf.parser.associations.get(o)?.nodes
       if (idx != null) names.set(gltf.parser.json.nodes[idx].name, o)
     })
-    const named = (s) => names.get(spec.prefix + ' • ' + s)
+    const named = (s) =>
+      names.get(spec.prefix + ' • ' + s) ??
+      (s === 'Cooling channels' ? names.get('Disc   /   Cooling channels') : undefined)
     const ancestor = (o, p) => {
       for (; o; o = o.parent) if (o === p) return true
       return false
@@ -259,7 +299,8 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
       parts.push(part)
       for (const m of meshes) owners.set(m, part)
     }
-    parts.sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }))
+    const collator = new Intl.Collator('en', { numeric: true })
+    parts.sort((a, b) => collator.compare(a.label, b.label))
     const filters = new Map([
       ['all', 'Full wheel'],
       ['section', 'Tire cutaway'],
@@ -274,6 +315,12 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
       ['Valve stem', 'Valve'],
       ['Pressure sender', 'Pressure sensor'],
       ['Rotating disc and hub', 'Rotor & hub'],
+      ['Disc bell', 'Disc bell'],
+      ['Friction faces', 'Friction faces'],
+      ['Hub and bearing', 'Hub'],
+      ['Dust shield', 'Dust shield'],
+      ['Caliper body', 'Caliper body'],
+      ['Carrier fittings', 'Carrier fittings'],
       ['Cooling channels', 'Cooling vanes'],
       [caliper, 'Caliper & guard'],
       ['Parking caliper', 'Parking brake'],
@@ -304,6 +351,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
       return parts.filter((p) => ancestor(p.o, group))
     }
     for (const clip of gltf.animations) {
+      if (!['Roll', 'Steer'].includes(clip.name)) continue
       const a = mixer.clipAction(clip)
       a.setLoop(T.LoopOnce, 1)
       a.clampWhenFinished = true
@@ -314,10 +362,12 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
     }
     mixer.update(0)
     model.updateMatrixWorld(true)
+    gltf = null
+    const exploded = explodedView(named)
+    let extent = exploded.bounds(parts, center)
     const stand = batch(parts, scene, exposure, center)
     let testing = true,
       angle = 'Studio',
-      selection = 'all',
       spread = 0,
       visible = parts,
       focus,
@@ -356,14 +406,12 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
       if (testing) {
         cut(false)
         focus = null
-        selection = 'all'
         spread = 0
       }
     }
     function details(turns, split) {
       acts.Roll.time = T.MathUtils.euclideanModulo(-turns, 1)
-      for (const n of ['Withdraw bolts', 'Remove badge', 'Remove wheel', 'Separate tire'])
-        acts[n].time = split
+      exploded.pose(split)
       mixer.update(0)
       model.updateMatrixWorld(true)
     }
@@ -373,7 +421,7 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
         return
       }
       details(turns, split)
-      if (focus) {
+      if (focus && !split) {
         const next = focus.o.localToWorld(focus.local.clone()),
           delta = next.clone().sub(focus.center)
         cam.position.add(delta)
@@ -383,10 +431,10 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
     }
     function isolate(value) {
       cut(value === 'section')
-      selection = value
       spread = 0
       focus = null
       visible = typeof value === 'string' ? members(value) : [value]
+      extent = value === 'section' ? null : exploded.bounds(visible, center)
       wheel.visible = true
       const on = new Set(visible)
       for (const part of parts) for (const m of part.meshes) m.visible = on.has(part)
@@ -406,20 +454,33 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
     function aim(view) {
       angle = view
       stand.wheel.visible = angle !== 'Brake'
-      const point = focus ? focus.center : center.clone()
-      if (!focus && spread) point.z += 0.492 * spread
+      const point = focus ? focus.center.clone() : center.clone()
       const span = focus
         ? focus.size * 1.36
-        : (angle === 'Brake' ? 0.61 : position === 'rear' ? 0.89 : 0.827) + spread * 0.48
-      const dist = span / (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.min(1, cam.aspect * 0.955)
+        : angle === 'Brake'
+          ? 0.61
+          : position === 'rear'
+            ? 0.89
+            : 0.827
+      const direction = V(...angles[angle])
+      if (spread && extent) {
+        point.addScaledVector(extent.delta, spread)
+        if (angle === 'Studio') direction.lerp(V(-1, 0.225, 0.31), Math.min(1, Math.sqrt(spread) * 1.42))
+      }
+      direction.normalize()
+      const length = (extent?.width || 0) * spread
+      const rise = (extent?.height || 0) * spread
+      const width = span + length * Math.hypot(direction.x, direction.y) * 0.96
+      const height = span + rise + length * Math.abs(direction.y * direction.z)
+      const dist =
+        Math.max(height, width / (cam.aspect * 0.955)) / (2 * Math.tan((cam.fov * Math.PI) / 360)) +
+        length * Math.abs(direction.z) * 0.5
       controls.target.copy(point)
       cam.near = span < 0.1 ? 0.00012 : 0.003
       cam.far = Math.max(18, dist * 2)
       controls.minDistance = span < 0.1 ? 0.002 : 0.036
       controls.maxDistance = Math.max(5, dist * 1.2)
-      const direction = V(...angles[angle])
-      if (spread && angle === 'Studio') direction.lerp(V(-1, 0.31, 0.265), Math.sqrt(spread))
-      cam.position.copy(direction.normalize().multiplyScalar(dist)).add(point)
+      cam.position.copy(direction.multiplyScalar(dist)).add(point)
       cam.updateProjectionMatrix()
       controls.update()
       redraw()
@@ -438,15 +499,17 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
       return aim(rear ? 'Back' : 'Studio')
     }
     function resize() {
-      if (dead || !host.clientWidth || !host.clientHeight) return
+      if (dead || !controls.enabled || !host.clientWidth || !host.clientHeight) return
       const w = host.clientWidth,
         h = host.clientHeight
-      r.setPixelRatio(Math.min(devicePixelRatio, 1.8, Math.sqrt(2400000 / (w * h))))
-      r.setSize(w, h, false)
+      const ratio = Math.min(devicePixelRatio, 1.8, Math.sqrt(2400000 / (w * h)))
+      if (r.domElement.width !== Math.floor(w * ratio) || r.domElement.height !== Math.floor(h * ratio))
+        r.setDrawingBufferSize(w, h, ratio)
       cam.aspect = w / h
       aim(angle)
     }
     function identify(e) {
+      if (!controls.enabled) return
       const b = r.domElement.getBoundingClientRect(),
         ray = new T.Raycaster()
       ray.setFromCamera(
@@ -469,31 +532,49 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
         .find((h) => !h.object.material.clippingPlanes?.some((p) => p.distanceToPoint(h.point) < 0))
       if (hit) pick(owners.get(hit.object))
     }
-    r.domElement.ondblclick = identify
+    const events = { signal: listeners.signal }
+    r.domElement.addEventListener('dblclick', identify, events)
     let tap
-    r.domElement.addEventListener('pointerdown', (e) => {
-      tap = [e.clientX, e.clientY]
-    })
-    r.domElement.addEventListener('pointerup', (e) => {
-      if (
-        !testing &&
-        e.pointerType === 'touch' &&
-        tap &&
-        Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 5
-      )
-        identify(e)
-    })
+    r.domElement.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (controls.enabled) tap = [e.clientX, e.clientY]
+      },
+      events,
+    )
+    r.domElement.addEventListener(
+      'pointerup',
+      (e) => {
+        if (
+          !testing &&
+          e.pointerType === 'touch' &&
+          tap &&
+          Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 5
+        )
+          identify(e)
+      },
+      events,
+    )
     controls.addEventListener('change', redraw)
     observer = new ResizeObserver(resize)
     observer.observe(host)
     resize()
-    progress.stage(97, 'Lighting the wheel…')
+    progress.stage(position === 'front' ? 91 : 97, 'Lighting the wheels…')
     await paint()
     signal.throwIfAborted()
     await r.compileAsync(scene, cam)
     signal.throwIfAborted()
     exposure.draw(0, false)
+    controls.enabled = false
     return {
+      enable(on) {
+        controls.enabled = on
+        tap = null
+        if (on) resize()
+      },
+      canExplode() {
+        return !!extent
+      },
       mode,
       pose,
       resize,
@@ -506,8 +587,8 @@ export async function createStudio(host, data, signal, redraw, pick, progress, p
         spread = value
         aim('Studio')
       },
-      render(rpm) {
-        exposure.draw(rpm, angle === 'Brake')
+      render(rpm, dt) {
+        exposure.draw(rpm, angle === 'Brake', dt)
       },
       dispose() {
         cut(false)

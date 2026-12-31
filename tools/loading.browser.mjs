@@ -18,10 +18,19 @@ try {
   page.setDefaultTimeout(120000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.text().includes('Falling back to ')) errors.push(m.text())
+  })
+  const transfers = new Set()
+  page.on('response', (r) => {
+    const path = new URL(r.url()).pathname
+    if (path.includes('/stream/') && r.ok()) transfers.add(path.split('/').at(-1))
+  })
   const url = process.env.GALLERY_URL
   if (!url) server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
   await page.goto(url || server.resolvedUrls.local[0])
   await page.locator('a.card').first().waitFor()
+  const catalog = await page.locator('#initial-catalog').evaluate((el) => JSON.parse(el.textContent))
   const ids = process.argv.slice(2)
   const cards = await page.locator('a.card').evaluateAll((links) => links.map((a) => a.hash.slice(2)))
   for (const id of ids.length ? ids : cards) {
@@ -56,6 +65,10 @@ try {
       assert.ok(value > 0 && (!i || value >= samples[i - 1][0]), id + ' stalled or decreased')
     }
     assert.equal(samples.at(-1)[0], 100, id + ' did not finish')
+    const meta = catalog.find((item) => item.id === id)
+    for (const entry of [meta, meta?.rear]) {
+      if (entry?.streamBytes) assert(transfers.has(entry.id + '.bin'), 'Missing stream for ' + entry.id)
+    }
     console.log(id, new Set(samples.map(([value]) => value)).size, 'distinct percentages, reached 100%')
     await page.evaluate(() => (location.hash = ''))
     await page.waitForFunction(() => !document.querySelector('#model').open)

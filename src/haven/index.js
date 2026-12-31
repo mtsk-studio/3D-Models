@@ -3,7 +3,7 @@ import patchURL from './conditions.bin?url'
 import meta from './versions.json'
 import { restore } from './pack.js'
 import { paint } from '../loading.js'
-import { readTransfer } from '../download.js'
+import { readTransfer, fetchModel, transferSize } from '../download.js'
 import { start } from './view.js'
 
 export function mountHaven(dialog, url, model, signal, progress, exit) {
@@ -13,14 +13,15 @@ export function mountHaven(dialog, url, model, signal, progress, exit) {
   frame.allowFullscreen = true
   frame.hidden = true
   const loaded = [0, 0]
-  const total = model.bytes + meta.patchBytes
+  const total = transferSize(model) + meta.patchBytes
   async function load(url, size, index) {
-    const response = await fetch(url, { signal })
-    return readTransfer(response, size, (bytes) => {
+    const update = (bytes) => {
       if (signal.aborted) return
       loaded[index] = bytes
       progress.bytes(loaded[0] + loaded[1], total)
-    })
+    }
+    if (index === 0) return fetchModel(url, model, signal, update)
+    return readTransfer(await fetch(url, { signal }), size, update)
   }
   async function loadScene() {
     const [base, patch] = await Promise.all([
