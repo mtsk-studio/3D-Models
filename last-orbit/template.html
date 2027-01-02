@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Last Orbit · MTSK Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#22232a;color:white;font:14px system-ui,sans-serif;overflow:hidden;user-select:none}canvas{display:block;position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer,aside{position:absolute;z-index:1}header{left:3.5vw;top:4.5vh;pointer-events:none;text-shadow:0 1px 10px #14182266}h1{font:400 clamp(26px,3.4vw,64px) Georgia,serif;letter-spacing:.09em;margin:7px 0}small{font-size:10px;letter-spacing:.28em;color:#ffe1ae;font-weight:600}aside{right:3vw;top:4vh;display:flex;gap:6px}button{cursor:pointer;color:#eee;border:1px solid #ffffff25;background:#161820aa;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;font:inherit}button:hover{background:#272730}button:focus-visible{outline:2px solid #fff;outline-offset:3px}svg{width:18px;fill:none;stroke:currentcolor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}footer{bottom:max(3.8vh,env(safe-area-inset-bottom));width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}nav{display:flex;padding:5px;gap:2px;background:#14161ddd;border:1px solid #ffffff36;border-radius:32px;box-shadow:0 8px 32px #05091440;pointer-events:auto}nav button{display:flex;gap:.6em;justify-content:center;border-radius:24px;background:none;border:0;width:auto;padding:0 1.45em;font-weight:500;height:42px}nav button[aria-pressed=true]{color:#2b1d11;background:linear-gradient(115deg,#ffe6b9,#e5af68)}span{font-size:12px;color:#eee;letter-spacing:.04em;text-shadow:0 1px 3px #16161c}button[hidden],.clean header,.clean aside,.clean footer{display:none}#error{position:absolute;left:10%;top:35%;width:80%;text-align:center}
+@media(max-width:680px),(max-height:540px){header{top:3vh;left:4vw}h1{font-size:22px;margin-top:4px}small{font-size:8px}aside{top:3vh;gap:3px}button{width:34px;height:34px}nav{padding:4px;gap:0}nav button{font-size:clamp(11px,3.3vw,13px);padding:0 2.3vw;height:37px}nav svg{display:none}footer{gap:9px}span{font-size:10px}}
+@media(max-height:540px){footer{bottom:2vh}span{display:none}nav button{height:30px}}
+@media(max-width:365px){h1{font-size:17px}aside{right:2vw;gap:2px}aside button{width:30px;height:30px}}
+#audio[aria-pressed=true]{color:#ffcd7d;border-color:#ffcd7d77}
+@media(max-width:430px){aside{gap:3px;right:2vw}aside button{width:31px;height:31px}h1{font-size:18px}small{font-size:7px}}
+@media(max-width:345px){aside{top:9vh}header{top:1.6vh}}
+#saveGLB{position:absolute;right:3vw;bottom:4vh;border-radius:22px;width:auto;padding:0 16px;font-size:12px;z-index:2;display:flex;gap:7px}
+#saveGLB[hidden],.clean #saveGLB{display:none}
+@media(max-width:850px){#saveGLB{top:calc(4vh + 51px);left:4vw;right:auto;bottom:auto;height:30px;font-size:11px}}
+</style>
+<body><header><small>MTSK STUDIO</small><h1>LAST ORBIT</h1></header>
+<aside>
+<button id="audio" title="Enable sound (M)" aria-label="Enable sound"><svg viewBox="0 0 24 24"><path/></svg></button>
+<button id="focusCore" title="Inspect the guard (G)" aria-label="Inspect the guard"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M10 7v6m-3-3h6m2 5 6 6"/></svg></button>
+<button id="home" title="Reset view (R)" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1 8M3 3v6h6"/></svg></button>
+<button id="pause" title="Pause or resume (Space)" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14m8-14v14"/></svg></button>
+<button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+<button id="exit" title="Back to gallery" aria-label="Back to gallery" hidden><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+</aside>
+<footer><nav aria-label="Power state"></nav><span>Drag to orbit &nbsp; · &nbsp; Scroll or pinch to zoom &nbsp; · &nbsp; G guard &nbsp; · &nbsp; J grip &nbsp; · &nbsp; B blade</span></footer>
+<div id="error" role="alert"></div>
+<!--MODEL-->
+<button hidden id="saveGLB" title="Save the embedded animated GLB"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save GLB</button>
+<script>/*bundle*/</script></body></html>

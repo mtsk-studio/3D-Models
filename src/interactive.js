@@ -68,6 +68,15 @@ export function mountInteractive(dialog, model, signal, progress, closeModel) {
     ready: initialized.then(async () => {
       clearTimeout(timer)
       await progress.finish()
+      // The small hosted viewer reuses the gallery download. The portable
+      // version has the model inside it and owns its Save GLB action.
+      if (model.rig === 'last-orbit' && model.offlineBytes) {
+        const button = frame.contentDocument.getElementById('saveGLB')
+        button.lastChild.textContent = 'Download'
+        button.title = 'Save Last Orbit with all four states, textures, lightning, sound and GLB'
+        button.onclick = () => dialog.querySelector('#download').click()
+        button.hidden = false
+      }
       dialog.classList.add('immersive')
       frame.style.visibility = ''
       frame.contentWindow.focus()

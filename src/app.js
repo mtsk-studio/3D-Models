@@ -32,6 +32,7 @@ import {
   SearchX,
   SlidersHorizontal,
   Ship,
+  Sword,
   X,
 } from 'lucide'
 
@@ -64,6 +65,7 @@ const icons = {
   SearchX,
   SlidersHorizontal,
   Ship,
+  Sword,
   X,
 }
 const icon = (name, size = 18) =>
@@ -74,6 +76,11 @@ const all = (s) => [...document.querySelectorAll(s)]
 all('[data-icon]').forEach((i) => i.replaceWith(icon(i.dataset.icon)))
 
 const file = (m) => './glb/' + m.id + '.glb?v=' + m.version
+const downloadPath = (m) =>
+  m.rig === 'last-orbit'
+    ? './interactive/last-orbit-offline.html?v=' + m.version + '-' + m.viewerVersion
+    : file(m)
+const downloadName = (m) => (m.rig === 'last-orbit' ? 'Last Orbit.html' : m.filename)
 const image = (m) => './previews/' + m.id + '.webp?v=' + (m.previewVersion || m.version)
 const bytes = (m) =>
   m.bytes < 1e6 ? Math.round(m.bytes / 1000) + ' KB' : (m.bytes / 1e6).toFixed(2) + ' MB'
@@ -98,6 +105,7 @@ const symbols = {
   Aviation: 'Plane',
   Characters: 'Bot',
   Electronics: 'Monitor',
+  Fantasy: 'Sword',
   Furniture: 'Armchair',
   Lighting: 'LampDesk',
   Vehicles: 'Ship',
@@ -118,6 +126,7 @@ function renderCategories() {
   }
 }
 const cardLabels = {
+  'last-orbit': '4 states',
   'chiron-wheel': 'Brake test',
   kestrel: 'Flight mode',
   'port-azura': 'City builder',
@@ -128,7 +137,7 @@ const cardLabels = {
   titan: 'Drive mode',
   haven: '4 versions',
 }
-const immersiveRigs = ['ascend', 'nightshift', 'nocturne', 'grip', 'port-azura']
+const immersiveRigs = ['last-orbit', 'ascend', 'nightshift', 'nocturne', 'grip', 'port-azura']
 function card(m, i) {
   const article = document.createElement('article')
   const open = document.createElement('a')
@@ -159,7 +168,7 @@ function card(m, i) {
   for (const label of [
     m.category,
     m.rear ? 'Front & rear' : (cardLabels[m.rig] ?? 'GLB'),
-    m.rear ? '2 GLBs' : bytes(m),
+    m.rear ? '2 GLBs' : bytes(m.offlineBytes ? { bytes: m.offlineBytes } : m),
   ]) {
     const part = document.createElement('span')
     part.textContent = label
@@ -191,14 +200,16 @@ function card(m, i) {
   })
   const download = document.createElement('a')
   download.className = 'icon save'
-  download.href = file(m)
-  download.download = m.filename
+  download.href = downloadPath(m)
+  download.download = downloadName(m)
   download.title = 'Download ' + m.name + ' (.glb)'
   if (m.rig === 'chiron-wheel')
     download.title = 'Download Chiron front wheel (.glb) · Open viewer for rear'
   if (m.rig === 'haven') download.title = 'Download Haven · Occupied (.glb)'
   if (m.rig === 'port-azura') download.title = 'Download Port Azura · Default island (.glb)'
   if (m.rig === 'grip') download.title = 'Download GRIP · Default pair with 20 clips (.glb)'
+  if (m.rig === 'last-orbit')
+    download.title = 'Download Last Orbit with sound, lightning and GLB (offline HTML)'
   download.setAttribute('aria-label', download.title)
   download.append(icon('Download', 19))
   article.append(open, download)
@@ -446,8 +457,9 @@ function details(m) {
     }
     $('#stats').append(key, val)
   }
-  $('#download').href = file(m)
-  $('#download').download = m.filename
+  $('#download').href = downloadPath(m)
+  $('#download').download = downloadName(m)
+  $('#download').lastChild.textContent = m.offlineBytes ? 'Download model' : 'Download GLB'
   $('#copy-state').textContent = ''
   $('#copy').replaceChildren(icon('Link2'))
   $('.stage').style.setProperty('--tint', m.background)

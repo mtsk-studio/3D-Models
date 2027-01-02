@@ -3,3 +3,5 @@
 *.webp binary
 *.bin binary
 *.hdr binary
+# This compiled viewer is embedded byte-for-byte in the GLB.
+public/interactive/last-orbit.html binary

@@ -1,5 +1,15 @@
 [
   {
+    "id": "last-orbit",
+    "name": "LAST ORBIT",
+    "category": "Fantasy",
+    "rig": "last-orbit",
+    "background": "#69696f",
+    "view": [0, 0],
+    "description": "A celestial sword forged around a black sun. Inspect the moving brass rings and planetary inlays, then shift from Dormant through Awakened and Eclipse to Supernova.",
+    "hash": "3f3a30e1b86096dcf4057e1b4c5c1cbd4feaabb80ac8e7e19c76d3376ee11356"
+  },
+  {
     "id": "chiron-wheel",
     "name": "Chiron Super Sport Wheels",
     "rear": {

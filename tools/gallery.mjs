@@ -1,3 +1,5 @@
+import { zipSync } from 'three/addons/libs/fflate.module.js'
+import { offlineModel } from '../last-orbit/package.mjs'
 import { prepareKestrel } from './kestrel.mjs'
 import { writeStream } from './streams.mjs'
 import { gzipSync } from 'node:zlib'
@@ -64,6 +66,7 @@ async function assets(output) {
     'THIRD-PARTY-NOTICES.txt',
     'interactive/port-azura.html',
     'interactive/grip.html',
+    'interactive/last-orbit.html',
     'interactive/nightshift.html',
     'interactive/nocturne.html',
   ])
@@ -158,10 +161,17 @@ export async function generate({
       // An updated thumbnail can ship independently of the model.
       row.previewVersion = digest(result.preview).slice(0, 16)
       // The controls can change without a GLB revision, especially for touch fixes.
-      if (['grip', 'nightshift', 'nocturne', 'port-azura'].includes(row.rig)) {
+      if (['last-orbit', 'grip', 'nightshift', 'nocturne', 'port-azura'].includes(row.rig)) {
         const html = await readFile(join(output, 'interactive', row.rig + '.html'))
         row.viewerVersion = digest(html).slice(0, 16)
         row.viewerBytes = html.byteLength
+        if (row.rig === 'last-orbit') {
+          const standalone = offlineModel(html, bytes)
+          row.offlineBytes = Buffer.byteLength(standalone)
+          await writeFile(join(output, 'interactive', 'last-orbit-offline.html'), standalone)
+          const bundle = zipSync({ 'Last Orbit.html': Buffer.from(standalone) }, { level: 5 })
+          await writeFile(join(output, 'interactive', 'Last-Orbit.zip'), bundle)
+        }
       }
       if (file === front && rear) {
         if (row.rig !== 'chiron-wheel') throw Error('Front wheel release does not match the inspector')
