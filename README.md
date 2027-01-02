@@ -28,6 +28,7 @@
 
 | Model | What you can do |
 | :--- | :--- |
+| [**LAST ORBIT**](https://mtsk-studio.github.io/3D-Models/#/last-orbit) | [Download Last Orbit for offline use (ZIP)](https://mtsk-studio.github.io/3D-Models/interactive/Last-Orbit.zip). Extract and open **Last Orbit.html** in a browser for Dormant, Awakened, Eclipse and Supernova with textures, lightning and sound. Use **Save GLB** to export the animated sword. Standard GLB viewers may skip the embedded audio and live effects. |
 | [**Chiron Super Sport** Wheels](https://mtsk-studio.github.io/3D-Models/#/chiron-wheel) | Switch between axles, inspect parts and test braking up to 440 km/h. [Front GLB · 55.57 MB](https://mtsk-studio.github.io/3D-Models/glb/chiron-wheel.glb) · [Rear GLB · 60.36 MB](https://mtsk-studio.github.io/3D-Models/glb/chiron-wheel-rear.glb) · [Model notes](chiron-wheel.md) |
 | [**XF-29A Kestrel** Fighter Jet](https://mtsk-studio.github.io/3D-Models/#/kestrel) | Orbit the aircraft and inspect its rig. Choose **Enter flight** to take off, fly with the mouse and land. [Download the kit or model](https://github.com/mtsk-studio/3D-Models/releases/tag/kestrel-v6). |
 | [**Port Azura** Island City](https://mtsk-studio.github.io/3D-Models/#/port-azura) | Shape the coast, customize homes and boats, walk the streets and export your own city as a GLB. |
